@@ -5,7 +5,10 @@
   "type": "module",
   "main": "./src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    }
   },
   "bin": {
     "mindmap-svg": "./bin/mindmap-svg.js"
@@ -20,7 +23,7 @@
     "example": "node bin/mindmap-svg.js examples/basic.puml -o examples/basic.svg"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20.19"
   },
   "keywords": [
     "plantuml",
@@ -28,5 +31,6 @@
     "svg",
     "diagram"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "types": "./src/index.d.ts"
 }

@@ -17,6 +17,14 @@ left side
 `);
 ```
 
+The package is an ES module and needs Node.js 20.19 or later. It also works from CommonJS through Node's built-in `require()` of ES modules:
+
+```js
+const { render } = require('plantuml-mindmap-svg');
+```
+
+TypeScript declarations are included (`src/index.d.ts`).
+
 The CLI reads from a file or from stdin:
 
 ```sh
