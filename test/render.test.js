@@ -46,3 +46,10 @@ test('skinparam monochrome ignores inline colors; explicit theme wins over skinp
   assert.doesNotMatch(render(src), /#FFAA00/);
   assert.match(render(src, { theme: { monochrome: false } }), /#FFAA00/);
 });
+
+test('CJK characters are measured as full width', async () => {
+  const { estimateText } = await import('../src/measure.js');
+  const font = { fontSize: 10 };
+  assert.equal(estimateText('日本語', font).width, 30);
+  assert.ok(estimateText('日本語', font).width > estimateText('abc', font).width * 1.5);
+});

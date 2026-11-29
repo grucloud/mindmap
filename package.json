@@ -10,14 +10,23 @@
   "bin": {
     "mindmap-svg": "./bin/mindmap-svg.js"
   },
-  "files": ["src", "bin"],
+  "files": [
+    "src",
+    "bin"
+  ],
   "scripts": {
     "test": "node --test",
+    "test:update": "UPDATE_SNAPSHOTS=1 node --test test/fixtures.test.js",
     "example": "node bin/mindmap-svg.js examples/basic.puml -o examples/basic.svg"
   },
   "engines": {
     "node": ">=18"
   },
-  "keywords": ["plantuml", "mindmap", "svg", "diagram"],
+  "keywords": [
+    "plantuml",
+    "mindmap",
+    "svg",
+    "diagram"
+  ],
   "license": "MIT"
 }

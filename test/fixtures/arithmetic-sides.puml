@@ -1,0 +1,10 @@
+@startmindmap
++ Center
+++ Right one
++++ Right one A
+++ Right two
+-- Left one
+--- Left one A
+--- Left one B
+-- Left two
+@endmindmap

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="634" height="143" viewBox="0 0 634 143">
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <g class="diagram" transform="translate(0,0)">
+  <g class="edges">
+    <path d="M79,71.5 C99,71.5 99,49 119,49" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M188,49 C208,49 208,49 228,49" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M297,49 C317,49 317,49 337,49" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M406,49 C426,49 426,26.5 446,26.5" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M515,26.5 C535,26.5 535,26.5 555,26.5" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M406,49 C426,49 426,71.5 446,71.5" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M79,71.5 C99,71.5 99,116.5 119,116.5" fill="none" stroke="#181818" stroke-width="1"/>
+  </g>
+  <g class="nodes">
+    <g class="node depth-1"><rect x="10" y="55" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="44.5" y="71.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 1</text></g>
+    <g class="node depth-2"><rect x="119" y="32.5" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="153.5" y="49" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 2</text></g>
+    <g class="node depth-3"><rect x="228" y="32.5" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="262.5" y="49" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 3</text></g>
+    <g class="node depth-4"><rect x="337" y="32.5" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="371.5" y="49" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 4</text></g>
+    <g class="node depth-5"><rect x="446" y="10" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="480.5" y="26.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 5</text></g>
+    <g class="node depth-6"><rect x="555" y="10" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="589.5" y="26.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 6</text></g>
+    <g class="node depth-5"><rect x="446" y="55" width="116" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="504" y="71.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 5 sibling</text></g>
+    <g class="node depth-2"><rect x="119" y="100" width="116" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="177" y="116.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Level 2 sibling</text></g>
+  </g>
+  </g>
+</svg>

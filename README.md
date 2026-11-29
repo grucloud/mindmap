@@ -59,8 +59,19 @@ source ──▶ parser.js ──▶ tree ──▶ layout.js ──▶ boxes + 
 ## Development
 
 ```sh
-npm test         # node --test
+npm test             # node --test
+npm run test:update  # regenerate fixture snapshots
 npm run example  # writes examples/basic.svg
 ```
 
-Real-world diagrams live in `test/fixtures/` and are checked by `test/fixtures.test.js`. To add one, drop a `.puml` file in that folder and add a test for it.
+### Snapshot fixtures
+
+`test/fixtures.test.js` renders every `test/fixtures/*.puml` and compares the output byte for byte with the `.svg` stored next to it. It also checks that no node boxes overlap.
+
+To add a case, drop a `.puml` file into `test/fixtures/` and run:
+
+```sh
+npm run test:update   # writes missing .svg snapshots and refreshes changed ones
+```
+
+Look at the new or changed `.svg` files before committing them: the snapshot is the expected output.

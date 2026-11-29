@@ -1,0 +1,8 @@
+@startmindmap
+* Boxes
+** Boxed
+***_ Boxless leaf
+***_ Another boxless
+**_ Boxless branch
+*** Boxed under boxless
+@endmindmap

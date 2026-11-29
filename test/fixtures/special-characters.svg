@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="469" height="143" viewBox="0 0 469 143">
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <g class="diagram" transform="translate(0,0)">
+  <g class="edges">
+    <path d="M210,71.5 C230,71.5 230,26.5 250,26.5" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M210,71.5 C230,71.5 230,71.5 250,71.5" fill="none" stroke="#181818" stroke-width="1"/>
+    <path d="M210,71.5 C230,71.5 230,116.5 250,116.5" fill="none" stroke="#181818" stroke-width="1"/>
+  </g>
+  <g class="nodes">
+    <g class="node depth-1"><rect x="10" y="55" width="200" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="110" y="71.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Escaping &lt;svg&gt; &amp; &quot;quotes&quot;</text></g>
+    <g class="node depth-2"><rect x="250" y="10" width="129" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="314.5" y="26.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Tom&apos;s &amp; Jerry&apos;s</text></g>
+    <g class="node depth-2"><rect x="250" y="55" width="76" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="288" y="71.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">a &lt; b &gt; c</text></g>
+    <g class="node depth-2"><rect x="250" y="100" width="209" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="354.5" y="116.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Unicode: café, naïve, 日本語</text></g>
+  </g>
+  </g>
+</svg>

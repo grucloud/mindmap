@@ -1,0 +1,8 @@
+@startmindmap
+*[#Orange] Colors
+**[#lightgreen] Named color
+**[#FFBBCC] Six-digit hex
+**[#ABC] Three-digit hex
+**[#lightblue] Named again
+*** Default color child
+@endmindmap

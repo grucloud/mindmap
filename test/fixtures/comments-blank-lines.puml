@@ -1,0 +1,9 @@
+@startmindmap
+' A comment before the root
+
+* Root
+  ' indented comment
+** Child
+
+** Child after a blank line
+@endmindmap

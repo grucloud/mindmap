@@ -49,3 +49,19 @@ test('ignores comments and blank lines', () => {
 test('rejects orphan nodes', () => {
   assert.throws(() => parse('* Root\n*** too deep'), /no parent/);
 });
+
+test('grucloud vpn-aws-gcp fixture: title, skinparam and tree', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('./fixtures/grucloud-vpn-aws-gcp.puml', import.meta.url), 'utf8');
+  const { root, title, skinparams } = parse(src);
+  const count = (n) => 1 + n.children.reduce((s, c) => s + count(c), 0);
+  assert.equal(title, 'Resources for project vpn-aws-gcp');
+  assert.deepEqual(skinparams, { monochrome: 'true' });
+  assert.equal(root.text, 'Infra');
+  assert.equal(count(root), 31);
+  const [aws, google] = root.children;
+  assert.equal(aws.side, 'right');
+  assert.deepEqual(aws.children.map((c) => [c.text, c.children.length]), [['EC2', 14], ['IAM', 2]]);
+  assert.equal(google.side, 'left');
+  assert.ok(google.children[0].children.every((c) => c.side === 'left'));
+});

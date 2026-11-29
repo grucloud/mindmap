@@ -1,0 +1,6 @@
+@startmindmap
+skinparam monochrome true
+* Monochrome
+**[#red] Red is ignored
+**[#00FF00] Green is ignored
+@endmindmap
