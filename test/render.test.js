@@ -40,3 +40,9 @@ test('named colors drop the PlantUML # prefix, hex colors keep it', () => {
   assert.match(svg, /fill="lightgreen"/);
   assert.match(svg, /fill="#FFAA00"/);
 });
+
+test('skinparam monochrome ignores inline colors; explicit theme wins over skinparam', () => {
+  const src = 'skinparam monochrome true\n* Root\n**[#FFAA00] A';
+  assert.doesNotMatch(render(src), /#FFAA00/);
+  assert.match(render(src, { theme: { monochrome: false } }), /#FFAA00/);
+});

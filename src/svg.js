@@ -43,7 +43,7 @@ function renderNode(n, theme) {
     parts.push(
       `<rect x="${r(n.x)}" y="${r(n.y)}" width="${r(n.width)}" height="${r(n.height)}"` +
       ` rx="${theme.nodeRadius}" ry="${theme.nodeRadius}"` +
-      ` fill="${escapeXml(normalizeColor(source.color) ?? theme.nodeFill)}"` +
+      ` fill="${escapeXml((!theme.monochrome && normalizeColor(source.color)) || theme.nodeFill)}"` +
       ` stroke="${theme.nodeStroke}" stroke-width="${theme.nodeStrokeWidth}"/>`
     );
   }
@@ -58,10 +58,19 @@ function renderNode(n, theme) {
 /**
  * @param {ReturnType<import('./layout.js').layout>} laidOut
  * @param {object} theme
+ * @param {{ title?: { text: string, width: number, height: number } | null }} [extras]
  * @returns {string}
  */
-export function renderSvg(laidOut, theme) {
-  const { width, height, nodes, edges } = laidOut;
+export function renderSvg(laidOut, theme, { title = null } = {}) {
+  const { nodes, edges } = laidOut;
+  const titleH = title ? title.height + theme.titleGap : 0;
+  const width = Math.ceil(Math.max(laidOut.width, title ? title.width + theme.margin * 2 : 0));
+  const height = Math.ceil(laidOut.height + titleH);
+  const offsetX = r((width - laidOut.width) / 2);
+  const titleEl = title
+    ? `  <text class="title" x="${r(width / 2)}" y="${r(theme.margin + title.height / 2)}" text-anchor="middle" dominant-baseline="central"` +
+      ` font-family="${escapeXml(theme.fontFamily)}" font-size="${theme.titleFontSize}" font-weight="bold" fill="${theme.fontColor}">${escapeXml(title.text)}</text>\n`
+    : '';
   const edgeEls = edges
     .map((e) => `<path d="${edgePath(e)}" fill="none" stroke="${theme.edgeColor}" stroke-width="${theme.edgeWidth}"/>`)
     .join('\n    ');
@@ -69,8 +78,10 @@ export function renderSvg(laidOut, theme) {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
     `  <rect width="100%" height="100%" fill="${theme.background}"/>`,
+    titleEl + `  <g class="diagram" transform="translate(${offsetX},${r(titleH)})">`,
     `  <g class="edges">\n    ${edgeEls}\n  </g>`,
     `  <g class="nodes">\n    ${nodeEls}\n  </g>`,
+    `  </g>`,
     `</svg>`,
     '',
   ].join('\n');

@@ -15,4 +15,18 @@ export const defaultTheme = {
   verticalGap: 12,
   margin: 10,
   background: '#FFFFFF',
+  titleFontSize: 18,
+  titleGap: 10,
+  /** When true, inline node colors are ignored (skinparam monochrome true). */
+  monochrome: false,
 };
+
+/**
+ * Map parsed skinparams onto theme overrides. Unknown skinparams are ignored.
+ * @param {Record<string, string>} skinparams  keys are lower-cased
+ */
+export function themeFromSkinparams(skinparams = {}) {
+  const out = {};
+  if ('monochrome' in skinparams) out.monochrome = /^(true|reverse)$/i.test(skinparams.monochrome);
+  return out;
+}

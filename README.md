@@ -48,9 +48,11 @@ source ──▶ parser.js ──▶ tree ──▶ layout.js ──▶ boxes + 
 - [x] `[#color]` inline colors
 - [x] `_` boxless nodes
 - [x] `'` comments
+- [x] `title`
+- [x] `skinparam monochrome` (other skinparams are parsed and ignored)
 - [ ] Multiline nodes `:text;`
 - [ ] `<style>` blocks
-- [ ] `title`, `caption`, `header`, `footer`, `legend`
+- [ ] `caption`, `header`, `footer`, `legend`
 - [ ] Creole markup (bold, italic, lists) and `<&icons>`
 - [ ] `top to bottom direction`
 
@@ -60,3 +62,5 @@ source ──▶ parser.js ──▶ tree ──▶ layout.js ──▶ boxes + 
 npm test         # node --test
 npm run example  # writes examples/basic.svg
 ```
+
+Real-world diagrams live in `test/fixtures/` and are checked by `test/fixtures.test.js`. To add one, drop a `.puml` file in that folder and add a test for it.

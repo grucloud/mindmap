@@ -9,8 +9,10 @@
  *   - Inline color:         **[#Orange] text
  *   - Boxless nodes:        **_ text
  *   - Comments:             ' single-line comment
+ *   - title <text>
+ *   - skinparam <name> <value>  (collected; see theme.js for the ones applied)
  *
- * TODO: multiline nodes (:text;), <style> blocks, title/caption/legend,
+ * TODO: multiline nodes (:text;), <style> blocks, caption/header/footer/legend,
  *       Creole markup, icons (<&icon>), top-to-bottom direction.
  */
 
@@ -28,7 +30,7 @@ const NODE_RE = /^([*+-])(\1*)(?:\[(#[^\]]+)\])?(_)?\s+(.*)$/;
 
 /**
  * @param {string} source
- * @returns {{ root: MindmapNode | null }}
+ * @returns {{ root: MindmapNode | null, title: string | null, skinparams: Record<string, string> }}
  */
 export function parse(source) {
   const lines = String(source).split(/\r?\n/);
@@ -37,6 +39,10 @@ export function parse(source) {
   /** @type {MindmapNode[]} stack[i] = last node seen at depth i+1 */
   const stack = [];
   let defaultSide = 'right';
+  /** @type {string|null} */
+  let title = null;
+  /** @type {Record<string, string>} */
+  const skinparams = {};
 
   lines.forEach((raw, index) => {
     const line = raw.trim();
@@ -44,6 +50,12 @@ export function parse(source) {
     if (/^@(start|end)mindmap/i.test(line)) return;
     if (/^left\s+side$/i.test(line)) { defaultSide = 'left'; return; }
     if (/^right\s+side$/i.test(line)) { defaultSide = 'right'; return; }
+
+    const titleMatch = /^title\s+(.+)$/i.exec(line);
+    if (titleMatch) { title = titleMatch[1].trim(); return; }
+
+    const skinMatch = /^skinparam\s+(\S+)\s+(.+)$/i.exec(line);
+    if (skinMatch) { skinparams[skinMatch[1].toLowerCase()] = skinMatch[2].trim(); return; }
 
     const m = NODE_RE.exec(line);
     if (!m) {
@@ -85,5 +97,5 @@ export function parse(source) {
     stack.push(node);
   });
 
-  return { root };
+  return { root, title, skinparams };
 }
