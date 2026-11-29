@@ -1,4 +1,4 @@
-/** Type declarations for plantuml-mindmap-svg. */
+/** Type declarations for @grucloud/mindmap. */
 
 export type Side = 'left' | 'right' | 'root';
 export type HAlign = 'left' | 'center' | 'right';

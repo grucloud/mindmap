@@ -1,6 +1,6 @@
 @startmindmap
 title <&project> Release plan
-caption Generated with plantuml-mindmap-svg
+caption Generated with @grucloud/mindmap
 right footer v0.2
 <style>
 mindmapDiagram {

@@ -1,11 +1,11 @@
-# plantuml-mindmap-svg
+# @grucloud/mindmap
 
 Render [PlantUML mindmap](https://plantuml.com/mindmap-diagram) diagrams to SVG in plain JavaScript. It needs no Java, no PlantUML server and no dependencies.
 
 ## Usage
 
 ```js
-import { render } from 'plantuml-mindmap-svg';
+import { render } from '@grucloud/mindmap';
 
 const svg = render(`
 @startmindmap
@@ -20,7 +20,7 @@ left side
 The package is an ES module and needs Node.js 20.19 or later. It also works from CommonJS through Node's built-in `require()` of ES modules:
 
 ```js
-const { render } = require('plantuml-mindmap-svg');
+const { render } = require('@grucloud/mindmap');
 ```
 
 TypeScript declarations are included (`src/index.d.ts`).
@@ -28,8 +28,8 @@ TypeScript declarations are included (`src/index.d.ts`).
 The CLI reads from a file or from stdin:
 
 ```sh
-npx mindmap-svg examples/basic.puml -o basic.svg
-cat diagram.puml | npx mindmap-svg > diagram.svg
+npx -p @grucloud/mindmap mindmap-svg examples/basic.puml -o basic.svg
+cat diagram.puml | npx -p @grucloud/mindmap mindmap-svg > diagram.svg
 ```
 
 ## Architecture

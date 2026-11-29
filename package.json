@@ -1,5 +1,5 @@
 {
-  "name": "plantuml-mindmap-svg",
+  "name": "@grucloud/mindmap",
   "version": "0.2.0",
   "description": "Render PlantUML mindmap diagrams to SVG in plain JavaScript, with no Java and no dependencies.",
   "type": "module",
@@ -32,5 +32,8 @@
     "diagram"
   ],
   "license": "MIT",
-  "types": "./src/index.d.ts"
+  "types": "./src/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  }
 }
