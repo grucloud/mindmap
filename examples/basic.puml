@@ -1,0 +1,15 @@
+@startmindmap
+* Mindmap library
+** Parser
+*** Tokenize lines
+*** Build tree
+** Layout
+*** Measure text
+*** Place nodes
+**[#lightgreen] Renderer
+***_ SVG output
+left side
+** Inputs
+*** PlantUML text
+*** Options
+@endmindmap

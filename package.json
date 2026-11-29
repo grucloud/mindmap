@@ -1,0 +1,23 @@
+{
+  "name": "plantuml-mindmap-svg",
+  "version": "0.1.0",
+  "description": "Render PlantUML mindmap diagrams to SVG in plain JavaScript, with no Java and no dependencies.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "bin": {
+    "mindmap-svg": "./bin/mindmap-svg.js"
+  },
+  "files": ["src", "bin"],
+  "scripts": {
+    "test": "node --test",
+    "example": "node bin/mindmap-svg.js examples/basic.puml -o examples/basic.svg"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": ["plantuml", "mindmap", "svg", "diagram"],
+  "license": "MIT"
+}

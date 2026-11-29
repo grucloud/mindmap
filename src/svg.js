@@ -1,0 +1,66 @@
+/**
+ * Turn a laid-out mindmap into an SVG string.
+ */
+
+export function escapeXml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+const r = (n) => Math.round(n * 100) / 100;
+
+function edgePath({ from, to }) {
+  const goesLeft = to.side === 'left';
+  const x1 = goesLeft ? from.x : from.x + from.width;
+  const y1 = from.y + from.height / 2;
+  const x2 = goesLeft ? to.x + to.width : to.x;
+  const y2 = to.y + to.height / 2;
+  const mx = (x1 + x2) / 2;
+  return `M${r(x1)},${r(y1)} C${r(mx)},${r(y1)} ${r(mx)},${r(y2)} ${r(x2)},${r(y2)}`;
+}
+
+function renderNode(n, theme) {
+  const { source } = n;
+  const cx = n.x + n.width / 2;
+  const cy = n.y + n.height / 2;
+  const parts = [];
+  if (!source.boxless) {
+    parts.push(
+      `<rect x="${r(n.x)}" y="${r(n.y)}" width="${r(n.width)}" height="${r(n.height)}"` +
+      ` rx="${theme.nodeRadius}" ry="${theme.nodeRadius}"` +
+      ` fill="${escapeXml(source.color ?? theme.nodeFill)}"` +
+      ` stroke="${theme.nodeStroke}" stroke-width="${theme.nodeStrokeWidth}"/>`
+    );
+  }
+  parts.push(
+    `<text x="${r(cx)}" y="${r(cy)}" text-anchor="middle" dominant-baseline="central"` +
+    ` font-family="${escapeXml(theme.fontFamily)}" font-size="${theme.fontSize}"` +
+    ` fill="${theme.fontColor}">${escapeXml(source.text)}</text>`
+  );
+  return `<g class="node depth-${source.depth}">${parts.join('')}</g>`;
+}
+
+/**
+ * @param {ReturnType<import('./layout.js').layout>} laidOut
+ * @param {object} theme
+ * @returns {string}
+ */
+export function renderSvg(laidOut, theme) {
+  const { width, height, nodes, edges } = laidOut;
+  const edgeEls = edges
+    .map((e) => `<path d="${edgePath(e)}" fill="none" stroke="${theme.edgeColor}" stroke-width="${theme.edgeWidth}"/>`)
+    .join('\n    ');
+  const nodeEls = nodes.map((n) => renderNode(n, theme)).join('\n    ');
+  return [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `  <rect width="100%" height="100%" fill="${theme.background}"/>`,
+    `  <g class="edges">\n    ${edgeEls}\n  </g>`,
+    `  <g class="nodes">\n    ${nodeEls}\n  </g>`,
+    `</svg>`,
+    '',
+  ].join('\n');
+}

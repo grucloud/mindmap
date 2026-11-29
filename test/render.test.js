@@ -1,0 +1,36 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { render } from '../src/index.js';
+
+const src = `@startmindmap
+* Root
+** Right <&>
+left side
+** Left
+@endmindmap`;
+
+test('renders an svg document', () => {
+  const svg = render(src);
+  assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
+  assert.equal((svg.match(/<g class="node/g) || []).length, 3);
+  assert.equal((svg.match(/<path /g) || []).length, 2);
+});
+
+test('escapes text content', () => {
+  assert.match(render(src), /Right &lt;&amp;&gt;/);
+});
+
+test('left branches are placed left of the root', () => {
+  const svg = render(src);
+  const xs = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>([^<]+)</g)]
+    .reduce((acc, [, x, t]) => ({ ...acc, [t]: Number(x) }), {});
+  assert.ok(xs.Left < xs.Root && xs.Root < xs['Right &lt;&amp;&gt;']);
+});
+
+test('theme overrides apply', () => {
+  assert.match(render(src, { theme: { nodeFill: '#ABCDEF' } }), /fill="#ABCDEF"/);
+});
+
+test('empty input gives an empty svg', () => {
+  assert.match(render(''), /width="0"/);
+});
