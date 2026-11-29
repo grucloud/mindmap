@@ -1,0 +1,34 @@
+@startmindmap
+title <&project> Release plan
+caption Generated with plantuml-mindmap-svg
+right footer v0.2
+<style>
+mindmapDiagram {
+  node { BackgroundColor #ECEFF1 }
+  rootNode { BackgroundColor #263238; FontColor white; FontStyle bold }
+  :depth(1) { BackgroundColor #B3E5FC }
+  .done { BackgroundColor #C8E6C9 }
+  .risk { BackgroundColor #FFCDD2 }
+  arrow { LineColor #546E7A }
+}
+</style>
+* Release 2.0
+** <&code> Features
+*** Rich text <<done>>
+*** Styles <<done>>
+***:Layout
+* left/right
+* top to bottom; <<done>>
+** <&warning> Risks
+*** Text metrics are estimated <<risk>>
+left side
+** <&people> Team
+*** Alice
+*** Bob
+** <&calendar> Dates
+*** Freeze: **Dec 1**
+*** Ship: **Dec 15**
+legend left
+<&check> done  <&warning> risk
+endlegend
+@endmindmap

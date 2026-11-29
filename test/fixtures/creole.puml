@@ -1,0 +1,19 @@
+@startmindmap
+* Creole **bold** //italic//
+** ""monospaced"" and --stroked--
+** __underlined__ and ~~waved~~
+** <color:red>red</color> <color:#0000FF>blue</color> <back:yellow>highlight</back>
+** <size:20>big</size> and <size:10>small</size>
+** <b>html bold</b> <i>html italic</i> <u>under</u> <s>strike</s>
+** Escaped ~**not bold~**
+left side
+**:Lists
+* bullet one
+* bullet two
+** nested bullet
+# first
+# second
+----
+= Heading
+after the heading;
+@endmindmap

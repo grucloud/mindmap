@@ -1,0 +1,11 @@
+@startmindmap
+top to bottom direction
+* Root
+** Down 1
+*** Down 1.1
+** Down 2
+left side
+** Up 1
+*** Up 1.1
+*** Up 1.2
+@endmindmap

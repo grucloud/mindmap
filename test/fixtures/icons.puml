@@ -1,0 +1,12 @@
+@startmindmap
+* <&star> Icons
+** <&check> Done
+** <&x> Failed
+** <&warning> <color:orange>Warning</color>
+** <&heart> <&heart> Love
+** Unknown <&not-an-icon> stays text
+left side
+** <&cloud> Cloud
+*** <&cloud-upload> Upload
+*** <&cloud-download> Download
+@endmindmap

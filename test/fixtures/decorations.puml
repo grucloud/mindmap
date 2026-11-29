@@ -1,0 +1,17 @@
+@startmindmap
+caption figure 1
+title My super title
+center header
+My super header
+endheader
+center footer My super footer
+legend right
+  Short
+  legend
+endlegend
+* Root
+** Child
+** Another child
+left side
+** Left child
+@endmindmap

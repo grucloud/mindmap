@@ -1,0 +1,30 @@
+@startmindmap
+<style>
+mindmapDiagram {
+  node {
+    BackgroundColor lightGreen
+  }
+  :depth(1) {
+    BackGroundColor white
+  }
+  rootNode {
+    BackgroundColor #FFD700
+    FontStyle bold
+    RoundCorner 20
+  }
+  leafNode {
+    LineColor #2E7D32
+    LineThickness 2
+  }
+  arrow {
+    LineColor #2E7D32
+    LineThickness 2
+  }
+}
+</style>
+* Root
+** Level 1
+*** Leaf
+*** Another leaf
+** Level 1 leaf
+@endmindmap

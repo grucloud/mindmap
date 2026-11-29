@@ -1,0 +1,22 @@
+@startmindmap
+title
+<u>Multi-line</u> title
+with //creole//
+end title
+left header Left header
+right footer Page <b>1</b>
+legend top left
+<&info> Legend at the top
+* bullet in legend
+endlegend
+<style>
+title {
+  FontColor #1565C0
+}
+legend {
+  BackgroundColor #FFF8E1
+}
+</style>
+* Root
+** Child
+@endmindmap

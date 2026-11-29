@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="434" height="98" viewBox="0 0 434 98">
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <g class="diagram" transform="translate(0,0)">
+    <g class="edges">
+      <path d="M217,49 C197,49 197,26.5 177,26.5" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M120,26.5 C100,26.5 100,26.5 80,26.5" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M217,49 C197,49 197,71.5 177,71.5" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M270,49 C290,49 290,49 310,49" fill="none" stroke="#181818" stroke-width="1"/>
+    </g>
+    <g class="nodes">
+      <g class="node depth-1"><rect x="217" y="32.5" width="53" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="243.5" y="49" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Root</text></g>
+      <g class="node depth-2"><rect x="120" y="10" width="57" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="148.5" y="26.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">First</text></g>
+      <g class="node depth-3"><rect x="10" y="10" width="70" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="45" y="26.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">First A</text></g>
+      <g class="node depth-2"><rect x="109" y="55" width="68" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="143" y="71.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Second</text></g>
+      <g class="node depth-2"><rect x="310" y="32.5" width="114" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="367" y="49" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Mirrored left</text></g>
+    </g>
+  </g>
+</svg>

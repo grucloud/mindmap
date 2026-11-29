@@ -1,0 +1,18 @@
+@startmindmap
+* Multiline nodes
+**:First line
+second line
+third, longer line of text;
+**:Single line between colon and semicolon;
+**[#FFBBCC]:Colored
+multiline;
+***_:Boxless
+multiline;
+left side
+**:<code>
+function hello() {
+  return "world"<U+003B>
+}
+</code>
+;
+@endmindmap

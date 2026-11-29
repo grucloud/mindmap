@@ -4,20 +4,25 @@
  * exact metrics (for example, one backed by canvas or opentype.js).
  *
  * @param {string} text
- * @param {{ fontSize: number }} font
+ * @param {{ fontSize: number, bold?: boolean, mono?: boolean }} font
  * @returns {{ width: number, height: number }}
  */
-export function estimateText(text, { fontSize }) {
+export function estimateText(text, { fontSize, fontFamily = '', bold = false, mono = false }) {
   let units = 0;
   for (const ch of text) {
-    if (isWide(ch.codePointAt(0))) units += 1.0;
+    if (isWide(ch.codePointAt(0))) units += mono ? 1.2 : 1.0;
+    else if (mono) units += 0.6;
+    else if ('il.,:;|!\'`'.includes(ch)) units += 0.3;
     else if ('il.,:;|!\'`'.includes(ch)) units += 0.3;
     else if ('mwMW@'.includes(ch)) units += 0.85;
     else if (ch === ' ') units += 0.3;
     else if (ch >= 'A' && ch <= 'Z') units += 0.65;
     else units += 0.55;
   }
-  return { width: units * fontSize, height: fontSize * 1.2 };
+  const boldFactor = bold && !mono ? 1.08 : 1;
+  // Serif faces (Times, Georgia, DejaVu Serif...) run wider than the sans-serif baseline.
+  const familyFactor = !mono && /serif|times|georgia|garamond/i.test(fontFamily) && !/sans/i.test(fontFamily) ? 1.12 : 1;
+  return { width: units * fontSize * boldFactor * familyFactor, height: fontSize * 1.2 };
 }
 
 /** East Asian wide/fullwidth ranges (CJK, Hangul, kana, fullwidth forms). */

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="185" height="305" viewBox="0 0 185 305">
+  <rect width="100%" height="100%" fill="#FFFFFF"/>
+  <g class="diagram" transform="translate(0,0)">
+    <g class="edges">
+      <path d="M92.5,169 C92.5,184 50.5,184 50.5,199" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M50.5,232 C50.5,247 50.5,247 50.5,262" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M92.5,169 C92.5,184 140.5,184 140.5,199" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M92.5,136 C92.5,121 92.5,121 92.5,106" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M92.5,73 C92.5,58 54.5,58 54.5,43" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M92.5,73 C92.5,58 130.5,58 130.5,43" fill="none" stroke="#181818" stroke-width="1"/>
+    </g>
+    <g class="nodes">
+      <g class="node depth-1"><rect x="66" y="136" width="53" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="92.5" y="152.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Root</text></g>
+      <g class="node depth-2"><rect x="16" y="199" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="50.5" y="215.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Down 1</text></g>
+      <g class="node depth-3"><rect x="10" y="262" width="81" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="50.5" y="278.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Down 1.1</text></g>
+      <g class="node depth-2"><rect x="106" y="199" width="69" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="140.5" y="215.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Down 2</text></g>
+      <g class="node depth-2"><rect x="68" y="73" width="49" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="92.5" y="89.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Up 1</text></g>
+      <g class="node depth-3"><rect x="24" y="10" width="61" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="54.5" y="26.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Up 1.1</text></g>
+      <g class="node depth-3"><rect x="100" y="10" width="61" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="130.5" y="26.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Up 1.2</text></g>
+    </g>
+  </g>
+</svg>

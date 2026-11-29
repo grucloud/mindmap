@@ -1,0 +1,23 @@
+@startmindmap
+<style>
+mindmapDiagram {
+  node {
+    MaximumWidth 140
+    Padding 12
+  }
+  rootNode {
+    FontSize 20
+    FontName serif
+    MaximumWidth 300
+  }
+}
+document {
+  BackgroundColor #FAFAF5
+}
+</style>
+* Wrapping text in a wide root node
+** This is a long sentence that should wrap over several lines
+** Short
+left side
+** Another fairly long label that wraps
+@endmindmap

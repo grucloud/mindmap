@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="602" height="143" viewBox="0 0 602 143">
   <rect width="100%" height="100%" fill="#FFFFFF"/>
   <g class="diagram" transform="translate(0,0)">
-  <g class="edges">
-    <path d="M331,71.5 C351,71.5 351,49 371,49" fill="none" stroke="#181818" stroke-width="1"/>
-    <path d="M455,49 C475,49 475,49 495,49" fill="none" stroke="#181818" stroke-width="1"/>
-    <path d="M331,71.5 C351,71.5 351,94 371,94" fill="none" stroke="#181818" stroke-width="1"/>
-    <path d="M263,71.5 C243,71.5 243,49 223,49" fill="none" stroke="#181818" stroke-width="1"/>
-    <path d="M143,49 C123,49 123,26.5 103,26.5" fill="none" stroke="#181818" stroke-width="1"/>
-    <path d="M143,49 C123,49 123,71.5 103,71.5" fill="none" stroke="#181818" stroke-width="1"/>
-    <path d="M263,71.5 C243,71.5 243,116.5 223,116.5" fill="none" stroke="#181818" stroke-width="1"/>
-  </g>
-  <g class="nodes">
-    <g class="node depth-1"><rect x="263" y="55" width="68" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="297" y="71.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Center</text></g>
-    <g class="node depth-2"><rect x="371" y="32.5" width="84" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="413" y="49" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Right one</text></g>
-    <g class="node depth-3"><rect x="495" y="32.5" width="97" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="543.5" y="49" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Right one A</text></g>
-    <g class="node depth-2"><rect x="371" y="77.5" width="88" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="415" y="94" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Right two</text></g>
-    <g class="node depth-2"><rect x="143" y="32.5" width="80" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="183" y="49" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Left one</text></g>
-    <g class="node depth-3"><rect x="10" y="10" width="93" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="56.5" y="26.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Left one A</text></g>
-    <g class="node depth-3"><rect x="10" y="55" width="93" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="56.5" y="71.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Left one B</text></g>
-    <g class="node depth-2"><rect x="139" y="100" width="84" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="181" y="116.5" text-anchor="middle" dominant-baseline="central" font-family="sans-serif" font-size="14" fill="#000000">Left two</text></g>
-  </g>
+    <g class="edges">
+      <path d="M331,71.5 C351,71.5 351,49 371,49" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M455,49 C475,49 475,49 495,49" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M331,71.5 C351,71.5 351,94 371,94" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M263,71.5 C243,71.5 243,49 223,49" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M143,49 C123,49 123,26.5 103,26.5" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M143,49 C123,49 123,71.5 103,71.5" fill="none" stroke="#181818" stroke-width="1"/>
+      <path d="M263,71.5 C243,71.5 243,116.5 223,116.5" fill="none" stroke="#181818" stroke-width="1"/>
+    </g>
+    <g class="nodes">
+      <g class="node depth-1"><rect x="263" y="55" width="68" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="297" y="71.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Center</text></g>
+      <g class="node depth-2"><rect x="371" y="32.5" width="84" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="413" y="49" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Right one</text></g>
+      <g class="node depth-3"><rect x="495" y="32.5" width="97" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="543.5" y="49" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Right one A</text></g>
+      <g class="node depth-2"><rect x="371" y="77.5" width="88" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="415" y="94" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Right two</text></g>
+      <g class="node depth-2"><rect x="143" y="32.5" width="80" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="183" y="49" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Left one</text></g>
+      <g class="node depth-3"><rect x="10" y="10" width="93" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="56.5" y="26.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Left one A</text></g>
+      <g class="node depth-3"><rect x="10" y="55" width="93" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="56.5" y="71.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Left one B</text></g>
+      <g class="node depth-2"><rect x="139" y="100" width="84" height="33" rx="4" ry="4" fill="#F1F1F1" stroke="#181818" stroke-width="1.5"/><text x="181" y="116.5" text-anchor="middle" dominant-baseline="central" xml:space="preserve" font-family="sans-serif" font-size="14" fill="#000000">Left two</text></g>
+    </g>
   </g>
 </svg>

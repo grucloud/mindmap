@@ -1,0 +1,17 @@
+@startmindmap
+<style>
+mindmapDiagram {
+  .green { BackgroundColor lightgreen }
+  .rose { BackgroundColor #FFBBCC; FontColor #800000 }
+  .your_style_name { FontColor blue; FontStyle italic }
+  boxless { FontColor darkgreen }
+}
+</style>
+* Colors
+** Green <<green>>
+*** Rose <<rose>>
+** Default
+***_ boxless
+**:Multiline
+stereotype; <<your_style_name>>
+@endmindmap
