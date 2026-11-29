@@ -11,6 +11,17 @@ export function escapeXml(s) {
     .replace(/'/g, '&apos;');
 }
 
+/**
+ * PlantUML accepts "#RGB", "#RRGGBB" and named colors written as "#Name".
+ * SVG wants named colors without the "#".
+ */
+export function normalizeColor(color) {
+  if (!color) return color;
+  const c = color.trim();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) return c;
+  return c.replace(/^#/, '');
+}
+
 const r = (n) => Math.round(n * 100) / 100;
 
 function edgePath({ from, to }) {
@@ -32,7 +43,7 @@ function renderNode(n, theme) {
     parts.push(
       `<rect x="${r(n.x)}" y="${r(n.y)}" width="${r(n.width)}" height="${r(n.height)}"` +
       ` rx="${theme.nodeRadius}" ry="${theme.nodeRadius}"` +
-      ` fill="${escapeXml(source.color ?? theme.nodeFill)}"` +
+      ` fill="${escapeXml(normalizeColor(source.color) ?? theme.nodeFill)}"` +
       ` stroke="${theme.nodeStroke}" stroke-width="${theme.nodeStrokeWidth}"/>`
     );
   }

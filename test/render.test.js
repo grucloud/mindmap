@@ -12,7 +12,7 @@ left side
 test('renders an svg document', () => {
   const svg = render(src);
   assert.match(svg, /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/);
-  assert.equal((svg.match(/<g class="node/g) || []).length, 3);
+  assert.equal((svg.match(/<g class="node depth-/g) || []).length, 3);
   assert.equal((svg.match(/<path /g) || []).length, 2);
 });
 
@@ -33,4 +33,10 @@ test('theme overrides apply', () => {
 
 test('empty input gives an empty svg', () => {
   assert.match(render(''), /width="0"/);
+});
+
+test('named colors drop the PlantUML # prefix, hex colors keep it', () => {
+  const svg = render('* Root\n**[#lightgreen] A\n**[#FFAA00] B');
+  assert.match(svg, /fill="lightgreen"/);
+  assert.match(svg, /fill="#FFAA00"/);
 });
