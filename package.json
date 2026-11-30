@@ -1,6 +1,6 @@
 {
   "name": "@grucloud/mindmap",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Render PlantUML mindmap diagrams to SVG in plain JavaScript, with no Java and no dependencies.",
   "keywords": [
     "plantuml",
