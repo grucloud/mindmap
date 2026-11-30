@@ -9,13 +9,29 @@ import {
 import { estimateText } from './measure.js';
 
 /**
- * Render PlantUML mindmap source to an SVG string.
+ * Create a renderer: `render(options)(source)` returns the SVG string.
  *
- * @param {string} source  PlantUML text (@startmindmap ... @endmindmap)
+ * Curried so it composes in pipelines, e.g. with rubico:
+ *   pipe([readSource, render({ theme }), writeSvg])
+ *
  * @param {{ theme?: Partial<typeof defaultTheme>, measureText?: typeof estimateText }} [options]
- * @returns {string}
+ * @returns {(source: string) => string}
  */
-export function render(source, options = {}) {
+export function render(options = {}) {
+  if (typeof options === 'string') {
+    throw new TypeError('render(options) returns a function: call render(options)(source), e.g. render()(source)');
+  }
+  if (options === null || typeof options !== 'object') {
+    throw new TypeError('render(options): options must be an object');
+  }
+  return (source) => renderSource(source, options);
+}
+
+/**
+ * @param {string} source  PlantUML text (@startmindmap ... @endmindmap)
+ * @param {{ theme?: object, measureText?: Function }} options
+ */
+function renderSource(source, options) {
   const doc = parse(source);
   // Precedence: defaults < skinparams in the source < explicit options.
   // <style> rules then apply per node / element on top of the theme.

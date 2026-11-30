@@ -24,7 +24,7 @@ async function readStdin() {
 
 try {
   const source = positionals[0] ? await readFile(positionals[0], 'utf8') : await readStdin();
-  const svg = render(source);
+  const svg = render()(source);
   if (values.output) await writeFile(values.output, svg);
   else process.stdout.write(svg);
 } catch (err) {

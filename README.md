@@ -15,7 +15,7 @@ The package needs Node.js 22.12 or later. It has no Node-specific code outside t
 ```js
 import { render } from '@grucloud/mindmap';
 
-const svg = render(`
+const svg = render()(`
 @startmindmap
 * Root
 ** Child
@@ -25,17 +25,34 @@ left side
 `);
 ```
 
+`render(options)` returns a function from source to SVG, so it drops straight into a pipeline, for example with [rubico](https://rubico.land):
+
+```js
+import { pipe } from 'rubico';
+import { readFile, writeFile } from 'node:fs/promises';
+import { render } from '@grucloud/mindmap';
+
+const toSvgFile = pipe([
+  (path) => readFile(path, 'utf8'),
+  render({ theme: { nodeFill: '#E3F2FD' } }),
+  (svg) => writeFile('mindmap.svg', svg),
+]);
+
+await toSvgFile('mindmap.puml');
+```
+
 From CommonJS, Node's built-in `require()` of ES modules works:
 
 ```js
 const { render } = require('@grucloud/mindmap');
+const svg = render()(source);
 ```
 
 ### API
 
 | Export | Description |
 |---|---|
-| `render(source, options?)` | PlantUML text → SVG string. `options.theme` overrides `defaultTheme`; `options.measureText` replaces the text-width estimate. |
+| `render(options?)(source)` | Returns a function that turns PlantUML text into an SVG string. `options.theme` overrides `defaultTheme`; `options.measureText` replaces the text-width estimate. |
 | `parse(source)` | PlantUML text → document (node tree, title, legend, style, direction…). |
 | `defaultTheme` | The default theme values. |
 | `estimateText(text, font)` | The default text-width estimate, so a custom `measureText` can fall back to it. |

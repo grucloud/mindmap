@@ -89,8 +89,15 @@ export interface RenderOptions {
   measureText?: MeasureText;
 }
 
-/** Render PlantUML mindmap source to an SVG string. Throws SyntaxError on invalid input. */
-export function render(source: string, options?: RenderOptions): string;
+/**
+ * Create a renderer: `render(options)(source)` returns the SVG string.
+ * The returned function throws SyntaxError on invalid input.
+ *
+ * @example
+ *   const svg = render()(source);
+ *   pipe([readSource, render({ theme: { nodeFill: '#fff' } }), writeSvg]);
+ */
+export function render(options?: RenderOptions): (source: string) => string;
 
 /** Parse PlantUML mindmap source. Throws SyntaxError on invalid input. */
 export function parse(source: string): MindmapDocument;

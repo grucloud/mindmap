@@ -28,7 +28,7 @@ for (const file of fixtures) {
   const snapshotPath = join(dir, `${name}.svg`);
 
   test(`${name}: svg matches snapshot`, (t) => {
-    const actual = render(source);
+    const actual = render()(source);
     if (update) {
       writeFileSync(snapshotPath, actual);
       t.diagnostic(`wrote ${name}.svg`);
