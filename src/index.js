@@ -45,7 +45,6 @@ export function render(source, options = {}) {
   return renderSvg(diagram, theme, { parts, background: resolveBackground(theme, rules) });
 }
 
-export {
-  parse, layout, renderSvg, parseStyle, parseCreole, layoutText,
-  defaultTheme, themeFromSkinparams, estimateText,
-};
+// Public API. Everything else (layout, rendering, Creole and style internals)
+// is private and may change in any release.
+export { parse, defaultTheme, estimateText };

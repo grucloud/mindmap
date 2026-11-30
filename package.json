@@ -2,37 +2,51 @@
   "name": "@grucloud/mindmap",
   "version": "0.2.0",
   "description": "Render PlantUML mindmap diagrams to SVG in plain JavaScript, with no Java and no dependencies.",
+  "keywords": [
+    "plantuml",
+    "mindmap",
+    "mind-map",
+    "svg",
+    "diagram",
+    "creole"
+  ],
+  "homepage": "https://github.com/grucloud/mindmap#readme",
+  "bugs": {
+    "url": "https://github.com/grucloud/mindmap/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/grucloud/mindmap.git"
+  },
+  "license": "MIT",
+  "author": "Frederic Heem",
   "type": "module",
   "main": "./src/index.js",
+  "types": "./src/index.d.ts",
   "exports": {
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "bin": {
-    "mindmap-svg": "./bin/mindmap-svg.js"
+    "grucloud-mindmap": "./bin/grucloud-mindmap.js"
   },
   "files": [
     "src",
     "bin"
   ],
+  "sideEffects": false,
   "scripts": {
     "test": "node --test",
     "test:update": "UPDATE_SNAPSHOTS=1 node --test test/fixtures.test.js",
-    "example": "node bin/mindmap-svg.js examples/basic.puml -o examples/basic.svg"
+    "example": "node bin/grucloud-mindmap.js examples/basic.puml -o examples/basic.svg",
+    "prepublishOnly": "npm test"
   },
   "engines": {
-    "node": ">=20.19"
+    "node": ">=22.12"
   },
-  "keywords": [
-    "plantuml",
-    "mindmap",
-    "svg",
-    "diagram"
-  ],
-  "license": "MIT",
-  "types": "./src/index.d.ts",
   "publishConfig": {
     "access": "public"
   }

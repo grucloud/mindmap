@@ -2,6 +2,14 @@
 
 Render [PlantUML mindmap](https://plantuml.com/mindmap-diagram) diagrams to SVG in plain JavaScript. It needs no Java, no PlantUML server and no dependencies.
 
+## Install
+
+```sh
+npm install @grucloud/mindmap
+```
+
+The package needs Node.js 22.12 or later. It has no Node-specific code outside the CLI, so it also runs in browsers through a bundler.
+
 ## Usage
 
 ```js
@@ -17,20 +25,33 @@ left side
 `);
 ```
 
-The package is an ES module and needs Node.js 20.19 or later. It also works from CommonJS through Node's built-in `require()` of ES modules:
+From CommonJS, Node's built-in `require()` of ES modules works:
 
 ```js
 const { render } = require('@grucloud/mindmap');
 ```
 
-TypeScript declarations are included (`src/index.d.ts`).
+### API
 
-The CLI reads from a file or from stdin:
+| Export | Description |
+|---|---|
+| `render(source, options?)` | PlantUML text → SVG string. `options.theme` overrides `defaultTheme`; `options.measureText` replaces the text-width estimate. |
+| `parse(source)` | PlantUML text → document (node tree, title, legend, style, direction…). |
+| `defaultTheme` | The default theme values. |
+| `estimateText(text, font)` | The default text-width estimate, so a custom `measureText` can fall back to it. |
+
+Invalid input throws a `SyntaxError` that names the line. TypeScript declarations are included. Nothing else is public: the modules under `src/` can change in any release.
+
+### CLI
+
+The CLI reads from a file or from stdin, and writes to a file or to stdout:
 
 ```sh
-npx -p @grucloud/mindmap mindmap-svg examples/basic.puml -o basic.svg
-cat diagram.puml | npx -p @grucloud/mindmap mindmap-svg > diagram.svg
+npx @grucloud/mindmap examples/basic.puml -o basic.svg
+cat diagram.puml | npx @grucloud/mindmap > diagram.svg
 ```
+
+Once the package is installed, the command is `grucloud-mindmap`.
 
 ## Architecture
 
@@ -123,3 +144,19 @@ npm run test:update   # writes missing .svg snapshots and refreshes changed ones
 ```
 
 Look at the new or changed `.svg` files before committing them: the snapshot is the expected output.
+
+## Releasing
+
+Releases are published from GitHub Actions (`.github/workflows/publish.yml`) through [npm trusted publishing](https://docs.npmjs.com/trusted-publishers), so no npm token is stored anywhere. Provenance is attached automatically.
+
+```sh
+npm version patch        # or minor / major: bumps package.json, commits, tags vX.Y.Z
+git push --follow-tags   # the tag triggers the publish workflow
+```
+
+The workflow checks that the tag matches `package.json`, runs the tests and publishes.
+
+One-time setup:
+
+1. Publish the first version by hand: `npm publish` (with your 2FA code).
+2. On npmjs.com, open the package's **Settings**, then **Trusted Publisher**, and add GitHub Actions with organization `grucloud`, repository `mindmap` and workflow `publish.yml`. Allow direct `npm publish`, or change the workflow's last step to `npm stage publish` so each release waits for your approval.

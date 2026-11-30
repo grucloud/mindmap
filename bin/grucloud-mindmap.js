@@ -12,7 +12,7 @@ const { values, positionals } = parseArgs({
 });
 
 if (values.help) {
-  console.log('Usage: mindmap-svg [input.puml] [-o output.svg]\n\nReads from stdin when no input file is given; writes to stdout when no -o is given.');
+  console.log('Usage: grucloud-mindmap [input.puml] [-o output.svg]\n\nReads from stdin when no input file is given; writes to stdout when no -o is given.');
   process.exit(0);
 }
 
@@ -28,6 +28,6 @@ try {
   if (values.output) await writeFile(values.output, svg);
   else process.stdout.write(svg);
 } catch (err) {
-  console.error(`mindmap-svg: ${err.message}`);
+  console.error(`grucloud-mindmap: ${err.message}`);
   process.exit(1);
 }

@@ -1,0 +1,35 @@
+name: Publish to npm
+
+# Push a tag matching the package.json version to release, e.g.:
+#   npm version patch && git push --follow-tags
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write # npm trusted publishing (OIDC); also signs provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Deliberately no `registry-url`: it sets NODE_AUTH_TOKEN, which
+      # overrides the OIDC token exchange and makes the publish fail.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Use npm >= 11.5.1 (required for trusted publishing)
+        run: npm install -g npm@latest
+      - name: Check the tag matches package.json
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+      - run: npm test
+      # Publishes with provenance automatically. To require a maintainer's 2FA
+      # approval before the release goes live, use `npm stage publish` instead.
+      - run: npm publish

@@ -11,7 +11,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { parse, layout, render, defaultTheme } from '../src/index.js';
+import { parse, render, defaultTheme } from '../src/index.js';
+import { layout } from '../src/layout.js';
 
 const dir = fileURLToPath(new URL('./fixtures/', import.meta.url));
 const update = process.env.UPDATE_SNAPSHOTS === '1';

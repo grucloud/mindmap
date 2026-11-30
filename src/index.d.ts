@@ -41,6 +41,7 @@ export interface Font {
   mono?: boolean;
 }
 
+/** Returns the rendered width (px) of `text` in `font`. */
 export type MeasureText = (text: string, font: Font) => { width: number; height?: number };
 
 export interface Theme {
@@ -57,12 +58,15 @@ export interface Theme {
   maxWidth: number | null;
   edgeColor: string;
   edgeWidth: number;
+  /** Left/right layouts: gap between levels and between siblings. */
   horizontalGap: number;
   verticalGap: number;
+  /** Top-to-bottom layout: gap between levels and between siblings. */
   verticalLevelGap: number;
   horizontalSiblingGap: number;
   margin: number;
   background: string;
+  /** Vertical space between stacked document parts (header, title, diagram, ...). */
   titleGap: number;
   titleFontSize: number;
   captionFontSize: number;
@@ -79,121 +83,20 @@ export interface Theme {
 }
 
 export interface RenderOptions {
+  /** Overrides applied on top of the defaults and the diagram's skinparams. */
   theme?: Partial<Theme>;
+  /** Text measurement; defaults to `estimateText`. */
   measureText?: MeasureText;
 }
 
-/** Render PlantUML mindmap source to an SVG string. */
+/** Render PlantUML mindmap source to an SVG string. Throws SyntaxError on invalid input. */
 export function render(source: string, options?: RenderOptions): string;
 
 /** Parse PlantUML mindmap source. Throws SyntaxError on invalid input. */
 export function parse(source: string): MindmapDocument;
 
-export interface StyleRule {
-  selectors: string[];
-  props: Record<string, unknown>;
-  order: number;
-}
+/** The default theme. Pass a partial override as `options.theme`. */
+export const defaultTheme: Readonly<Theme>;
 
-/** Parse the contents of <style> blocks into rules. */
-export function parseStyle(css: string): StyleRule[];
-
-export interface RunStyle {
-  bold?: boolean;
-  italic?: boolean;
-  mono?: boolean;
-  strike?: boolean;
-  underline?: boolean;
-  wave?: boolean;
-  color?: string;
-  size?: number;
-  back?: string;
-  font?: string;
-}
-export interface Run { text: string; style: RunStyle; icon?: string; }
-export type Block =
-  | { type: 'line'; runs: Run[]; indent: number; marker: string | null }
-  | { type: 'hr'; char: string };
-
-/** Parse Creole text into line blocks of styled runs. */
-export function parseCreole(text: string): Block[];
-
-export interface PlacedRun { x: number; width: number; run: Run; font: Required<Font>; }
-export type PlacedLine =
-  | { type: 'line'; y: number; height: number; width: number; items: PlacedRun[] }
-  | { type: 'hr'; y: number; height: number; width: number; char: string };
-export interface TextBox { width: number; height: number; lines: PlacedLine[]; }
-
-/** Measure, wrap and position Creole blocks. */
-export function layoutText(blocks: Block[], base: Font, measureText: MeasureText, maxWidth?: number | null): TextBox;
-
-export interface ComputedStyle {
-  background: string;
-  lineColor: string;
-  lineThickness: number;
-  fontColor: string;
-  fontSize: number;
-  fontFamily: string;
-  bold: boolean;
-  italic: boolean;
-  radius: number;
-  paddingX: number;
-  paddingY: number;
-  maxWidth: number | null;
-  align?: string;
-}
-
-export interface LaidOutNode {
-  source: MindmapNode;
-  /** Top-left corner. */
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  side: Side;
-  style: ComputedStyle;
-  text: TextBox;
-}
-
-export interface Edge {
-  from: LaidOutNode;
-  to: LaidOutNode;
-  axis: 'x' | 'y';
-  dir: 1 | -1;
-  style: { color: string; width: number };
-}
-
-export interface Diagram {
-  nodes: LaidOutNode[];
-  edges: Edge[];
-  width: number;
-  height: number;
-}
-
-/** Compute node positions and edges for a parsed tree. */
-export function layout(
-  root: MindmapNode,
-  theme: Theme,
-  measureText?: MeasureText,
-  options?: { rules?: StyleRule[]; direction?: Direction },
-): Diagram;
-
-export interface Part {
-  kind: 'header' | 'title' | 'legend' | 'caption' | 'footer';
-  text: TextBox;
-  style: ComputedStyle;
-  align: HAlign;
-  textAlign: HAlign;
-  position?: 'top' | 'bottom';
-}
-
-/** Turn a laid-out diagram and its decorations into an SVG string. */
-export function renderSvg(diagram: Diagram | null, theme: Theme, extras?: { parts?: Part[]; background?: string }): string;
-
-export const defaultTheme: Theme;
-
-/** Map parsed skinparams onto theme overrides. */
-export function themeFromSkinparams(skinparams?: Record<string, string>): Partial<Theme>;
-
-/** Default text-width estimate. */
-export const estimateText: MeasureText & ((text: string, font: Font) => { width: number; height: number });
+/** Default text-width estimate, based on average glyph widths. */
+export function estimateText(text: string, font: Font): { width: number; height: number };
