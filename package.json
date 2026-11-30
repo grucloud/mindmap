@@ -31,7 +31,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "grucloud-mindmap": "./bin/grucloud-mindmap.js"
+    "grucloud-mindmap": "bin/grucloud-mindmap.js"
   },
   "files": [
     "src",
