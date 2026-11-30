@@ -14,10 +14,10 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      # Deliberately no `registry-url`: it sets NODE_AUTH_TOKEN, which
-      # overrides the OIDC token exchange and makes the publish fail.
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      # No `registry-url` needed: trusted publishing authenticates with the
+      # OIDC token, and no NODE_AUTH_TOKEN must be set.
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
       - name: Use npm >= 11.5.1 (required for trusted publishing)
