@@ -1,6 +1,6 @@
 # @grucloud/mindmap
 
-Render [PlantUML mindmap](https://plantuml.com/mindmap-diagram) diagrams to SVG in plain JavaScript. It needs no Java, no PlantUML server and no dependencies.
+Render [PlantUML mindmap](https://plantuml.com/mindmap-diagram) diagrams to SVG in JavaScript. It needs no Java and no PlantUML server. Its only dependency is [riocuru](https://github.com/grucloud/riocuru).
 
 ## Install
 
@@ -25,18 +25,18 @@ left side
 `);
 ```
 
-`render(options)` returns a function from source to SVG, so it drops straight into a pipeline, for example with [rubico](https://rubico.land):
+`render(options)` returns a function from source to SVG, so it drops straight into a pipeline, for example with [riocuru](https://github.com/grucloud/riocuru):
 
 ```js
-import { pipe } from 'rubico';
+import { pipe } from 'riocuru';
 import { readFile, writeFile } from 'node:fs/promises';
 import { render } from '@grucloud/mindmap';
 
-const toSvgFile = pipe([
+const toSvgFile = pipe(
   (path) => readFile(path, 'utf8'),
   render({ theme: { nodeFill: '#E3F2FD' } }),
   (svg) => writeFile('mindmap.svg', svg),
-]);
+);
 
 await toSvgFile('mindmap.puml');
 ```
@@ -89,6 +89,7 @@ source ──▶ parser.js ──▶ document ──▶ layout.js ──▶ boxe
 | `src/layout.js`  | Two-sided tree layout, left/right or top-to-bottom                |
 | `src/svg.js`     | Boxes, edges, rich text, icons and decorations → SVG              |
 | `src/icons.js`   | Open Iconic icons for `<&name>` (MIT, generated)                  |
+| `src/collection.js`, `src/text.js`, `src/errors.js` | Small helpers shared by the modules above |
 
 ## Supported syntax
 
@@ -145,7 +146,9 @@ document { BackgroundColor #FAFAF5 }
 ## Development
 
 ```sh
+npm install
 npm test             # node --test
+npm run lint         # eslint with eslint-plugin-riocuru, needs Node.js 26
 npm run test:update  # regenerate fixture snapshots
 npm run example      # writes examples/basic.svg
 ```

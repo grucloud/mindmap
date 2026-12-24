@@ -1,7 +1,7 @@
 {
   "name": "@grucloud/mindmap",
   "version": "0.4.0",
-  "description": "Render PlantUML mindmap diagrams to SVG in plain JavaScript, with no Java and no dependencies.",
+  "description": "Render PlantUML mindmap diagrams to SVG in JavaScript, with no Java.",
   "keywords": [
     "plantuml",
     "mindmap",
@@ -39,6 +39,7 @@
   ],
   "sideEffects": false,
   "scripts": {
+    "lint": "eslint .",
     "test": "node --test",
     "test:update": "UPDATE_SNAPSHOTS=1 node --test test/fixtures.test.js",
     "example": "node bin/grucloud-mindmap.js examples/basic.puml -o examples/basic.svg",
@@ -49,5 +50,12 @@
   },
   "publishConfig": {
     "access": "public"
+  },
+  "devDependencies": {
+    "eslint": "^10.0.0",
+    "eslint-plugin-riocuru": "^0.53.0"
+  },
+  "dependencies": {
+    "riocuru": "^0.10.1"
   }
 }

@@ -1,38 +1,46 @@
+import { and, get, map, not, or, pipe, reduce, switchCase } from 'riocuru';
+import { matches } from './text.js';
+
+/** East Asian wide/fullwidth ranges (CJK, Hangul, kana, fullwidth forms). */
+const isWide = matches(
+  /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3FFFD}]/u,
+);
+
+/** Width of a character, in units of the font size. */
+const monoUnits = switchCase(isWide, 1.2, 0.6);
+const proportionalUnits = switchCase(
+  isWide, 1.0,
+  matches(/[il.,:;|!'` ]/), 0.3,
+  matches(/[mwMW@]/), 0.85,
+  matches(/[A-Z]/), 0.65,
+  0.55,
+);
+
+const textUnits = ({ text, mono }) => pipe(
+  text,
+  Array.from,
+  map(switchCase(() => mono, monoUnits, proportionalUnits)),
+  reduce((sum, units) => sum + units, 0),
+);
+
+const boldFactor = switchCase(and(get('bold'), not(get('mono'))), 1.08, 1);
+
+// Serif faces (Times, Georgia, DejaVu Serif...) run wider than the sans-serif baseline.
+const isSerif = and(matches(/serif|times|georgia|garamond/i), not(matches(/sans/i)));
+const familyFactor = switchCase(or(get('mono'), not(pipe(get('fontFamily'), isSerif))), 1, 1.12);
+
 /**
  * Text measurement. Node has no DOM, so this is an estimate based on
  * average glyph widths. Pass a custom `measureText` to the renderer for
  * exact metrics (for example, one backed by canvas or opentype.js).
  *
- * @param {string} text
- * @param {{ fontSize: number, bold?: boolean, mono?: boolean }} font
- * @returns {{ width: number, height: number }}
+ * @type {(text: string, font: { fontSize: number, fontFamily?: string, bold?: boolean, mono?: boolean }) => { width: number, height: number }}
  */
-export function estimateText(text, { fontSize, fontFamily = '', bold = false, mono = false }) {
-  let units = 0;
-  for (const ch of text) {
-    if (isWide(ch.codePointAt(0))) units += mono ? 1.2 : 1.0;
-    else if (mono) units += 0.6;
-    else if ('il.,:;|!\'`'.includes(ch)) units += 0.3;
-    else if ('il.,:;|!\'`'.includes(ch)) units += 0.3;
-    else if ('mwMW@'.includes(ch)) units += 0.85;
-    else if (ch === ' ') units += 0.3;
-    else if (ch >= 'A' && ch <= 'Z') units += 0.65;
-    else units += 0.55;
-  }
-  const boldFactor = bold && !mono ? 1.08 : 1;
-  // Serif faces (Times, Georgia, DejaVu Serif...) run wider than the sans-serif baseline.
-  const familyFactor = !mono && /serif|times|georgia|garamond/i.test(fontFamily) && !/sans/i.test(fontFamily) ? 1.12 : 1;
-  return { width: units * fontSize * boldFactor * familyFactor, height: fontSize * 1.2 };
-}
-
-/** East Asian wide/fullwidth ranges (CJK, Hangul, kana, fullwidth forms). */
-function isWide(cp) {
-  return (cp >= 0x1100 && cp <= 0x115F)
-    || (cp >= 0x2E80 && cp <= 0xA4CF)
-    || (cp >= 0xAC00 && cp <= 0xD7A3)
-    || (cp >= 0xF900 && cp <= 0xFAFF)
-    || (cp >= 0xFE30 && cp <= 0xFE4F)
-    || (cp >= 0xFF00 && cp <= 0xFF60)
-    || (cp >= 0xFFE0 && cp <= 0xFFE6)
-    || (cp >= 0x20000 && cp <= 0x3FFFD);
-}
+export const estimateText = pipe(
+  (...[text, { fontSize, fontFamily = '', bold = false, mono = false }]) =>
+    ({ text, fontSize, fontFamily, bold, mono }),
+  (font) => ({
+    width: textUnits(font) * font.fontSize * boldFactor(font) * familyFactor(font),
+    height: font.fontSize * 1.2,
+  }),
+);

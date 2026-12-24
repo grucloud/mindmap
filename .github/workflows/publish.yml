@@ -29,6 +29,7 @@ jobs:
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
             exit 1
           fi
+      - run: npm ci
       - run: npm test
       # Publishes with provenance automatically. To require a maintainer's 2FA
       # approval before the release goes live, use `npm stage publish` instead.

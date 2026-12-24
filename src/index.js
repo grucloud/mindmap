@@ -1,3 +1,6 @@
+import {
+  all, and, applyTo, eq, filter, get, isEmpty, isObject, isString, map, not, or, pipe, switchCase,
+} from 'riocuru';
 import { parse } from './parser.js';
 import { layout } from './layout.js';
 import { renderSvg } from './svg.js';
@@ -7,59 +10,79 @@ import {
   defaultTheme, themeFromSkinparams, resolveElementStyle, resolveBackground,
 } from './theme.js';
 import { estimateText } from './measure.js';
+import { raise } from './errors.js';
+
+const EMPTY_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>\n';
+
+/** The title, legend, etc. of a document, from top to bottom. */
+const partsOf = ({ header, title, legend, caption, footer }) => [
+  { kind: 'header', ...header, textAlign: header?.align },
+  { kind: 'title', text: title, align: 'center', textAlign: 'center' },
+  { kind: 'legend', ...legend, textAlign: 'left' },
+  { kind: 'caption', text: caption, align: 'center', textAlign: 'center' },
+  { kind: 'footer', ...footer, textAlign: footer?.align },
+];
+
+const hasText = not(pipe(get('text'), or(eq(null), eq(undefined))));
+
+const layoutPart = ({ theme, rules, measureText }) => (part) => pipe(
+  part,
+  get('kind'),
+  resolveElementStyle({ theme, rules }),
+  (style) => ({
+    ...part,
+    style,
+    text: pipe(
+      part,
+      get('text'),
+      parseCreole,
+      layoutText({ base: style, measureText, maxWidth: style.maxWidth }),
+    ),
+  }),
+);
+
+const layoutRoot = (options) => pipe(get('root'), switchCase(Boolean, layout(options), null));
+
+// Precedence: defaults < skinparams in the source < explicit options.
+// <style> rules then apply per node / element on top of the theme.
+const optionsFor = ({ theme, measureText = estimateText }) => (doc) => ({
+  theme: { ...defaultTheme, ...themeFromSkinparams(doc.skinparams), ...theme },
+  rules: parseStyle(doc.style),
+  direction: doc.direction,
+  measureText,
+});
+
+const renderDocument = (options) => pipe(
+  all({
+    diagram: layoutRoot(options),
+    parts: pipe(partsOf, filter(hasText), map(layoutPart(options))),
+  }),
+  switchCase(
+    and(not(get('diagram')), pipe(get('parts'), isEmpty)), EMPTY_SVG,
+    ({ diagram, parts }) => pipe(
+      diagram,
+      renderSvg({ theme: options.theme, parts, background: resolveBackground(options) }),
+    ),
+  ),
+);
 
 /**
  * Create a renderer: `render(options)(source)` returns the SVG string.
  *
- * Curried so it composes in pipelines, e.g. with rubico:
- *   pipe([readSource, render({ theme }), writeSvg])
+ * Curried so it composes in pipelines, e.g. with riocuru:
+ *   pipe(readSource, render({ theme }), writeSvg)
  *
- * @param {{ theme?: Partial<typeof defaultTheme>, measureText?: typeof estimateText }} [options]
- * @returns {(source: string) => string}
+ * @type {(options?: { theme?: Partial<typeof defaultTheme>, measureText?: typeof estimateText }) => (source: string) => string}
  */
-export function render(options = {}) {
-  if (typeof options === 'string') {
-    throw new TypeError('render(options) returns a function: call render(options)(source), e.g. render()(source)');
-  }
-  if (options === null || typeof options !== 'object') {
-    throw new TypeError('render(options): options must be an object');
-  }
-  return (source) => renderSource(source, options);
-}
-
-/**
- * @param {string} source  PlantUML text (@startmindmap ... @endmindmap)
- * @param {{ theme?: object, measureText?: Function }} options
- */
-function renderSource(source, options) {
-  const doc = parse(source);
-  // Precedence: defaults < skinparams in the source < explicit options.
-  // <style> rules then apply per node / element on top of the theme.
-  const theme = { ...defaultTheme, ...themeFromSkinparams(doc.skinparams), ...options.theme };
-  const measureText = options.measureText ?? estimateText;
-  const rules = parseStyle(doc.style);
-
-  const parts = [];
-  const addPart = (kind, text, extra) => {
-    if (text == null) return;
-    const style = resolveElementStyle(theme, rules, kind);
-    const box = layoutText(parseCreole(text), style, measureText, style.maxWidth);
-    parts.push({ kind, text: box, style, ...extra });
-  };
-  addPart('header', doc.header?.text, { align: doc.header?.align, textAlign: doc.header?.align });
-  addPart('title', doc.title, { align: 'center', textAlign: 'center' });
-  addPart('legend', doc.legend?.text, { align: doc.legend?.align, textAlign: 'left', position: doc.legend?.position });
-  addPart('caption', doc.caption, { align: 'center', textAlign: 'center' });
-  addPart('footer', doc.footer?.text, { align: doc.footer?.align, textAlign: doc.footer?.align });
-
-  if (!doc.root && !parts.length) {
-    return `<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>\n`;
-  }
-  const diagram = doc.root
-    ? layout(doc.root, theme, measureText, { rules, direction: doc.direction })
-    : null;
-  return renderSvg(diagram, theme, { parts, background: resolveBackground(theme, rules) });
-}
+export const render = (options = {}) => pipe(options, switchCase(
+  isString,
+  () => raise(new TypeError(
+    'render(options) returns a function: call render(options)(source), e.g. render()(source)',
+  )),
+  not(isObject),
+  () => raise(new TypeError('render(options): options must be an object')),
+  () => pipe(parse, (doc) => pipe(doc, optionsFor(options), renderDocument, applyTo(doc))),
+));
 
 // Public API. Everything else (layout, rendering, Creole and style internals)
 // is private and may change in any release.

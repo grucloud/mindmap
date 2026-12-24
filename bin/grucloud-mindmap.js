@@ -1,33 +1,38 @@
 #!/usr/bin/env node
 import { readFile, writeFile } from 'node:fs/promises';
+import { text } from 'node:stream/consumers';
 import { parseArgs } from 'node:util';
+import { get, pipe, switchCase, tryCatch } from 'riocuru';
 import { render } from '../src/index.js';
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    output: { type: 'string', short: 'o' },
-    help: { type: 'boolean', short: 'h' },
+const USAGE = `Usage: grucloud-mindmap [input.puml] [-o output.svg]
+
+Reads from stdin when no input file is given; writes to stdout when no -o is given.`;
+
+const readUtf8 = (path) => readFile(path, 'utf8');
+const readSource = pipe(get('positionals.0'), switchCase(Boolean, readUtf8, () => text(process.stdin)));
+
+const writeSvg = (path) => (svg) => pipe(
+  svg,
+  switchCase(() => path, () => writeFile(path, svg), () => process.stdout.write(svg)),
+);
+
+const convert = tryCatch(
+  (args) => pipe(args, readSource, render(), writeSvg(args.values.output)),
+  (error) => {
+    console.error(`grucloud-mindmap: ${error.message}`);
+    process.exit(1);
   },
-});
+);
 
-if (values.help) {
-  console.log('Usage: grucloud-mindmap [input.puml] [-o output.svg]\n\nReads from stdin when no input file is given; writes to stdout when no -o is given.');
-  process.exit(0);
-}
-
-async function readStdin() {
-  const chunks = [];
-  for await (const chunk of process.stdin) chunks.push(chunk);
-  return Buffer.concat(chunks).toString('utf8');
-}
-
-try {
-  const source = positionals[0] ? await readFile(positionals[0], 'utf8') : await readStdin();
-  const svg = render()(source);
-  if (values.output) await writeFile(values.output, svg);
-  else process.stdout.write(svg);
-} catch (err) {
-  console.error(`grucloud-mindmap: ${err.message}`);
-  process.exit(1);
-}
+pipe(
+  {
+    allowPositionals: true,
+    options: {
+      output: { type: 'string', short: 'o' },
+      help: { type: 'boolean', short: 'h' },
+    },
+  },
+  parseArgs,
+  switchCase(get('values.help'), () => console.log(USAGE), convert),
+);

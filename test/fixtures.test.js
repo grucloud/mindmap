@@ -8,47 +8,81 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import {
+  and, append, callProp, eq, filter, forEach, get, isEmpty, lt, map, not, pipe, switchCase, tap, tryCatch, when,
+} from 'riocuru';
 import { parse, render, defaultTheme } from '../src/index.js';
 import { layout } from '../src/layout.js';
 
-const dir = fileURLToPath(new URL('./fixtures/', import.meta.url));
-const update = process.env.UPDATE_SNAPSHOTS === '1';
-const fixtures = readdirSync(dir).filter((f) => f.endsWith('.puml')).sort();
+const isUpdate = eq(process.env.UPDATE_SNAPSHOTS, '1');
+const fixture = (file) => new URL(`./fixtures/${file}`, import.meta.url);
+const readUtf8 = (url) => readFile(url, 'utf8');
+const readSource = pipe(append('.puml'), fixture, readUtf8);
+const write = (content) => (url) => writeFile(url, content);
+const report = (t) => (message) => t.diagnostic(message);
+const isOk = (message) => (value) => assert.ok(value, message);
+const equals = (expected) => (actual) => assert.equal(actual, expected);
 
-test('fixtures directory is not empty', () => {
-  assert.ok(fixtures.length > 0);
-});
+const readSnapshot = (name) => pipe(
+  name,
+  append('.svg'),
+  tryCatch(pipe(fixture, readUtf8), () => assert.fail(`missing snapshot ${name}.svg (run: npm run test:update)`)),
+);
 
-for (const file of fixtures) {
-  const name = file.slice(0, -'.puml'.length);
-  const source = readFileSync(join(dir, file), 'utf8');
-  const snapshotPath = join(dir, `${name}.svg`);
+const updateSnapshot = ({ name, t }) => (svg) => pipe(
+  name,
+  append('.svg'),
+  fixture,
+  write(svg),
+  () => `wrote ${name}.svg`,
+  report(t),
+);
 
-  test(`${name}: svg matches snapshot`, (t) => {
-    const actual = render()(source);
-    if (update) {
-      writeFileSync(snapshotPath, actual);
-      t.diagnostic(`wrote ${name}.svg`);
-      return;
-    }
-    assert.ok(existsSync(snapshotPath), `missing snapshot ${name}.svg (run: npm run test:update)`);
-    assert.equal(actual, readFileSync(snapshotPath, 'utf8'));
-  });
+const checkSnapshot = ({ name }) => (svg) => pipe(
+  name,
+  readSnapshot,
+  (expected) => pipe(svg, equals(expected)),
+);
 
-  test(`${name}: no overlapping boxes`, () => {
-    const { root } = parse(source);
-    if (!root) return;
-    const { nodes } = layout(root, defaultTheme);
-    for (let i = 0; i < nodes.length; i++) {
-      for (let j = i + 1; j < nodes.length; j++) {
-        const a = nodes[i], b = nodes[j];
-        const overlap = a.x < b.x + b.width && b.x < a.x + a.width
-          && a.y < b.y + b.height && b.y < a.y + a.height;
-        assert.ok(!overlap, `"${a.source.text}" overlaps "${b.source.text}"`);
-      }
-    }
-  });
-}
+const testSnapshot = (name) => (t) => pipe(
+  name,
+  readSource,
+  render(),
+  switchCase(isUpdate, updateSnapshot({ name, t }), checkSnapshot({ name })),
+);
+
+const overlaps = (a) => (b) => and(
+  lt(a.x, b.x + b.width),
+  lt(b.x, a.x + a.width),
+  lt(a.y, b.y + b.height),
+  lt(b.y, a.y + a.height),
+)();
+
+const checkNoOverlap = forEach((a, i, nodes) => pipe(
+  nodes,
+  callProp('slice', i + 1),
+  forEach((b) => assert.ok(!overlaps(a)(b), `"${a.source.text}" overlaps "${b.source.text}"`)),
+));
+
+const testOverlap = (name) => () => pipe(
+  name,
+  readSource,
+  parse,
+  get('root'),
+  when(Boolean, pipe(layout({ theme: defaultTheme }), get('nodes'), checkNoOverlap)),
+);
+
+test('fixtures', (t) => pipe(
+  '',
+  fixture,
+  readdir,
+  filter(callProp('endsWith', '.puml')),
+  map(callProp('slice', 0, -'.puml'.length)),
+  callProp('toSorted'),
+  tap(pipe(not(isEmpty), isOk('no fixtures'))),
+  map((name) => Promise.all([
+    t.test(`${name}: svg matches snapshot`, testSnapshot(name)),
+    t.test(`${name}: no overlapping boxes`, testOverlap(name)),
+  ])),
+));

@@ -25,185 +25,208 @@
  *
  * Later and more specific rules win; inline [#color] beats any rule.
  */
-
-const WRAPPERS = new Set(['mindmapdiagram', 'element', 'diagram', 'root', '*']);
-const ELEMENTS = new Set(['title', 'caption', 'header', 'footer', 'legend', 'document']);
-const NODE_SELECTORS = new Set(['node', 'rootnode', 'leafnode', 'boxless', 'arrow']);
-
-const PROPERTIES = {
-  backgroundcolor: ['background', String],
-  linecolor: ['lineColor', String],
-  linethickness: ['lineThickness', Number],
-  fontcolor: ['fontColor', String],
-  fontsize: ['fontSize', Number],
-  fontname: ['fontFamily', String],
-  fontstyle: ['fontStyle', (v) => v.toLowerCase()],
-  roundcorner: ['roundCorner', Number],
-  padding: ['padding', parsePadding],
-  maximumwidth: ['maxWidth', Number],
-  horizontalalignment: ['align', (v) => v.toLowerCase()],
-};
+import {
+  and, callProp, eq, every, filter, filterOut, first, flatMap, get, gt, identity, includes, isEmpty,
+  isIn, last, lt, map, not, or, pipe, reduce, size, switchCase, unless, when,
+} from 'riocuru';
+import { mergeAdjacent, scan } from './collection.js';
+import { execute, toLowerCase, trim } from './text.js';
 
 /**
- * @typedef {{ selectors: string[], props: Record<string, any>, order: number }} Rule
+ * @typedef {{ selectors: string[], props: Record<string, any> }} Rule
  */
 
-/**
- * @param {string} css
- * @returns {Rule[]}
- */
-export function parseStyle(css) {
-  const src = String(css ?? '')
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .split('\n')
-    .map((l) => l.replace(/^\s*'.*$/, '').replace(/\s\/\/.*$/, ''))
-    .join('\n');
+const WRAPPERS = ['mindmapdiagram', 'element', 'diagram', 'root', '*'];
 
-  /** @type {Rule[]} */
-  const rules = [];
-  /** @type {string[][][]} stack of selector contexts (each a list of alternatives) */
-  const stack = [[[]]];
-  let chunk = '';
+// CSS order: one value, or vertical horizontal, or top right bottom left
+const parsePadding = pipe(
+  trim,
+  callProp('split', /\s+/),
+  map(Number),
+  switchCase(
+    not(every(Number.isFinite)), NaN,
+    eq(size, 1), ([side]) => ({ x: side, y: side }),
+    pipe(size, gt(4)), ([y, x]) => ({ x, y }),
+    ([top, right, bottom, left]) => ({ x: Math.max(right, left), y: Math.max(top, bottom) }),
+  ),
+);
 
-  const addProps = (text) => {
-    for (const decl of text.split(/[;\n]/)) {
-      const m = /^\s*([A-Za-z]+)\s*:?\s*(.*?)\s*$/.exec(decl);
-      if (!m || !m[1]) continue;
-      const def = PROPERTIES[m[1].toLowerCase()];
-      if (!def || m[2] === '') continue;
-      const value = def[1](m[2]);
-      if (typeof value === 'number' && !Number.isFinite(value)) continue;
-      for (const ctx of stack[stack.length - 1]) {
-        rules.push({ selectors: ctx, props: { [def[0]]: value }, order: rules.length });
-      }
-    }
-  };
+const PROPERTIES = new Map([
+  ['backgroundcolor', { name: 'background', read: identity }],
+  ['linecolor', { name: 'lineColor', read: identity }],
+  ['linethickness', { name: 'lineThickness', read: Number }],
+  ['fontcolor', { name: 'fontColor', read: identity }],
+  ['fontsize', { name: 'fontSize', read: Number }],
+  ['fontname', { name: 'fontFamily', read: identity }],
+  ['fontstyle', { name: 'fontStyle', read: toLowerCase }],
+  ['roundcorner', { name: 'roundCorner', read: Number }],
+  ['padding', { name: 'padding', read: parsePadding }],
+  ['maximumwidth', { name: 'maxWidth', read: Number }],
+  ['horizontalalignment', { name: 'align', read: toLowerCase }],
+]);
 
-  for (const ch of src) {
-    if (ch === '{') {
-      // The last line of the chunk is the selector; earlier lines are properties.
-      const lines = chunk.split('\n');
-      const selectorText = lines.pop().trim();
-      addProps(lines.join('\n'));
-      const alternatives = selectorText.split(',').map(parseSelector);
-      const parent = stack[stack.length - 1];
-      stack.push(parent.flatMap((p) => alternatives.map((a) => [...p, ...a])));
-      chunk = '';
-    } else if (ch === '}') {
-      addProps(chunk);
-      chunk = '';
-      if (stack.length > 1) stack.pop();
-    } else {
-      chunk += ch;
-    }
-  }
-  return mergeRules(rules);
-}
+const removeComments = pipe(
+  callProp('replace', /\/\*[\s\S]*?\*\//g, ''),
+  callProp('split', '\n'),
+  map(pipe(callProp('replace', /^\s*'.*$/, ''), callProp('replace', /\s\/\/.*$/, ''))),
+  callProp('join', '\n'),
+);
+
+/** "FontSize: 12" → { fontSize: 12 }; undefined for an unknown property or a bad value. */
+const parseDeclaration = pipe(
+  (text) => /^\s*([A-Za-z]+)\s*:?\s*(.*?)\s*$/.exec(text) ?? [],
+  ([, name = '', value = '']) => ({ property: PROPERTIES.get(name.toLowerCase()), value }),
+  switchCase(
+    or(not(get('property')), pipe(get('value'), isEmpty)), undefined,
+    ({ property, value }) => ({ name: property.name, value: property.read(value) }),
+  ),
+  switchCase(
+    pipe(get('value'), or(Number.isNaN, isIn([Infinity, -Infinity]))), undefined,
+    identity,
+  ),
+);
+
+/** The rules of a list of declarations, for each of the selector alternatives. */
+const parseRules = (contexts) => pipe(
+  callProp('split', /[;\n]/),
+  map(parseDeclaration),
+  filter(Boolean),
+  flatMap(({ name, value }) => pipe(
+    contexts,
+    map((selectors) => ({ selectors, props: { [name]: value } })),
+  )),
+);
 
 /** "node .green :depth(2)" → ["node", ".green", ":depth(2)"], wrappers dropped. */
-function parseSelector(text) {
-  return text
-    .trim()
-    .split(/\s+|(?=[.:])/)
-    .filter(Boolean)
-    .map((s) => (s.startsWith('.') ? s : s.toLowerCase()))
-    .map((s) => s.replace(/^:depth\(\s*(\d+)\s*\)$/, ':depth($1)'))
-    .filter((s) => !WRAPPERS.has(s));
-}
+const parseSelector = pipe(
+  trim,
+  callProp('split', /\s+|(?=[.:])/),
+  filter(Boolean),
+  map(pipe(
+    unless(callProp('startsWith', '.'), toLowerCase),
+    callProp('replace', /^:depth\(\s*(\d+)\s*\)$/, ':depth($1)'),
+  )),
+  filterOut(isIn(WRAPPERS)),
+);
+
+/** Every alternative of "a, b", nested in every one of the parent's. */
+const nestSelectors = (parents) => pipe(
+  callProp('split', ','),
+  map(parseSelector),
+  (alternatives) => pipe(
+    parents,
+    flatMap((parent) => pipe(alternatives, map((selectors) => [...parent, ...selectors]))),
+  ),
+);
+
+// "FontSize 12\n node {": the last line is the selector, the lines before it are properties.
+const openBlock = ({ stack, chunk }) => pipe(
+  chunk,
+  execute(/^([^]*\n)?(.*)$/),
+  ([, declarations = '', selector]) => ({
+    state: [...stack, pipe(selector, nestSelectors(last(stack)))],
+    items: pipe(declarations, parseRules(last(stack))),
+  }),
+);
+
+const closeBlock = ({ stack, chunk }) => ({
+  state: pipe(stack, when(pipe(size, lt(1)), callProp('slice', 0, -1))),
+  items: pipe(chunk, parseRules(last(stack))),
+});
+
+const selectorText = pipe(get('selectors'), callProp('join', ' '));
 
 /** Collapse consecutive single-property rules that share selectors. */
-function mergeRules(rules) {
-  const out = [];
-  for (const r of rules) {
-    const prev = out[out.length - 1];
-    if (prev && prev.selectors.join(' ') === r.selectors.join(' ')) Object.assign(prev.props, r.props);
-    else out.push({ selectors: r.selectors, props: { ...r.props }, order: out.length });
-  }
-  return out;
-}
-
-function parsePadding(v) {
-  const n = String(v).trim().split(/\s+/).map(Number);
-  if (n.some((x) => !Number.isFinite(x))) return NaN;
-  // CSS order: one value, or vertical horizontal, or top right bottom left
-  if (n.length === 1) return { x: n[0], y: n[0] };
-  if (n.length === 2 || n.length === 3) return { x: n[1], y: n[0] };
-  return { x: Math.max(n[1], n[3]), y: Math.max(n[0], n[2]) };
-}
-
-function specificity(selectors) {
-  let s = 0;
-  for (const sel of selectors) {
-    if (sel === 'node' || sel === 'arrow') continue;
-    s += sel.startsWith('.') ? 100 : 10;
-  }
-  return s;
-}
+const mergeRules = mergeAdjacent({
+  same: eq(pipe(get('previous'), selectorText), pipe(get('item'), selectorText)),
+  merge: ({ previous, item }) => ({
+    selectors: previous.selectors,
+    props: { ...previous.props, ...item.props },
+  }),
+});
 
 /**
- * @param {string} sel
- * @param {{ depth: number, isRoot: boolean, isLeaf: boolean, boxless: boolean, stereotype: string|null }} n
+ * @type {(css?: string) => Rule[]}
  */
-function matchesNode(sel, n) {
-  if (sel === 'node') return true;
-  if (sel === 'rootnode') return n.isRoot;
-  if (sel === 'leafnode') return n.isLeaf && !n.isRoot;
-  if (sel === 'boxless') return n.boxless;
-  if (sel.startsWith('.')) return n.stereotype === sel.slice(1);
-  const d = /^:depth\((\d+)\)$/.exec(sel);
-  // PlantUML counts the root as depth 0.
-  if (d) return n.depth - 1 === Number(d[1]);
-  return false;
-}
+export const parseStyle = pipe(
+  (css) => String(css ?? ''),
+  removeComments,
+  callProp('matchAll', /([^{}]*)([{}])/g),
+  Array.from,
+  // The state is a stack of selector contexts, each a list of alternatives.
+  scan({
+    initial: [[[]]],
+    step: ({ state: stack, item: [, chunk, brace] }) => pipe(
+      { stack, chunk, brace },
+      switchCase(eq(get('brace'), '{'), openBlock, closeBlock),
+    ),
+  }),
+  get('items'),
+  mergeRules,
+);
 
-const isNodeSelector = (s) => NODE_SELECTORS.has(s) || s.startsWith('.') || s.startsWith(':depth(');
+const selectorWeight = switchCase(
+  isIn(['node', 'arrow']), 0,
+  callProp('startsWith', '.'), 100,
+  10,
+);
 
-function collect(rules, predicate) {
-  const matched = rules.filter(predicate);
-  matched.sort((a, b) => specificity(a.selectors) - specificity(b.selectors) || a.order - b.order);
-  return Object.assign({}, ...matched.map((r) => r.props));
-}
+const specificity = pipe(
+  get('selectors'),
+  map(selectorWeight),
+  reduce((sum, weight) => sum + weight, 0),
+);
+
+const isRoot = eq(get('depth'), 1);
+const isLeaf = pipe(get('children'), isEmpty);
+
+// PlantUML counts the root as depth 0.
+const depthOf = pipe(callProp('replace', /^:depth\((\d+)\)$/, '$1'), Number, (depth) => depth + 1);
+
+/** @type {(node: import('./parser.js').MindmapNode) => (selector: string) => boolean} */
+const matchesNode = (node) => switchCase(
+  eq('node'), true,
+  eq('rootnode'), () => isRoot(node),
+  eq('leafnode'), () => pipe(node, and(isLeaf, not(isRoot))),
+  eq('boxless'), () => node.boxless,
+  callProp('startsWith', '.'), eq(callProp('slice', 1), () => node.stereotype),
+  callProp('startsWith', ':depth('), eq(depthOf, () => node.depth),
+  false,
+);
+
+/** The properties of the rules that apply, the most specific ones last. */
+const collect = (applies) => pipe(
+  filter(pipe(get('selectors'), applies)),
+  callProp('toSorted', (a, b) => specificity(a) - specificity(b)),
+  flatMap(pipe(get('props'), Object.entries)),
+  Object.fromEntries,
+);
+
+const hasArrow = includes('arrow');
 
 /**
  * Style properties for a mindmap node.
- * @param {Rule[]} rules
- * @param {import('./parser.js').MindmapNode} node
+ * @type {(rules: Rule[]) => (node: import('./parser.js').MindmapNode) => Record<string, any>}
  */
-export function nodeStyle(rules, node) {
-  const n = info(node);
-  return collect(rules, (r) =>
-    r.selectors.length > 0
-    && !r.selectors.includes('arrow')
-    && r.selectors.every((s) => isNodeSelector(s) && matchesNode(s, n)));
-}
+export const nodeStyle = (rules) => (node) => pipe(
+  rules,
+  collect(and(not(isEmpty), not(hasArrow), every(matchesNode(node)))),
+);
 
 /**
  * Style properties for the arrow leading into `child`.
- * @param {Rule[]} rules
- * @param {import('./parser.js').MindmapNode} child
+ * @type {(rules: Rule[]) => (child: import('./parser.js').MindmapNode) => Record<string, any>}
  */
-export function arrowStyle(rules, child) {
-  const n = info(child);
-  return collect(rules, (r) =>
-    r.selectors.includes('arrow')
-    && r.selectors.every((s) => s === 'arrow' || (isNodeSelector(s) && matchesNode(s, n))));
-}
+export const arrowStyle = (rules) => (child) => pipe(
+  rules,
+  collect(and(hasArrow, every(or(eq('arrow'), matchesNode(child))))),
+);
 
 /**
  * Style properties for a document element (title, caption, header, footer, legend, document).
- * @param {Rule[]} rules
- * @param {string} element
+ * @type {(rules: Rule[]) => (element: string) => Record<string, any>}
  */
-export function elementStyle(rules, element) {
-  return collect(rules, (r) => r.selectors.length === 1 && r.selectors[0] === element && ELEMENTS.has(element));
-}
-
-function info(node) {
-  return {
-    depth: node.depth,
-    isRoot: node.depth === 1,
-    isLeaf: node.children.length === 0,
-    boxless: node.boxless,
-    stereotype: node.stereotype ?? null,
-  };
-}
+export const elementStyle = (rules) => (element) => pipe(
+  rules,
+  collect(and(eq(size, 1), pipe(first, eq(element)))),
+);

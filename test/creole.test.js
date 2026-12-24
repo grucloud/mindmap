@@ -1,48 +1,66 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import {
+  all, callProp, eq, every, filter, flatMap, get, keys, lt, lte, map, or, pipe, size, switchCase, tap,
+} from 'riocuru';
 import { parseInline, parseCreole, layoutText } from '../src/creole.js';
 import { estimateText } from '../src/measure.js';
 
-const flat = (runs) => runs.map((r) => (r.icon ? `<&${r.icon}>` : r.text));
+const equals = (expected) => tap((actual) => assert.deepEqual(actual, expected));
+const flat = map(switchCase(get('icon'), ({ icon }) => `<&${icon}>`, get('text')));
+const inlineTexts = pipe(parseInline(), flat);
 
-test('wiki-style markup', () => {
-  const runs = parseInline('a **b** //c// ""d"" --e-- __f__ ~~g~~');
-  assert.deepEqual(flat(runs), ['a ', 'b', ' ', 'c', ' ', 'd', ' ', 'e', ' ', 'f', ' ', 'g']);
-  const styles = runs.filter((_, i) => i % 2).map((r) => Object.keys(r.style).filter((k) => r.style[k]));
-  assert.deepEqual(styles, [['bold'], ['italic'], ['mono'], ['strike'], ['underline'], ['wave']]);
-});
+test('wiki-style markup', () => pipe(
+  'a **b** //c// ""d"" --e-- __f__ ~~g~~',
+  parseInline(),
+  tap(pipe(flat, equals(['a ', 'b', ' ', 'c', ' ', 'd', ' ', 'e', ' ', 'f', ' ', 'g']))),
+  filter((_, i) => i % 2),
+  map(pipe(get('style'), filter(Boolean), keys)),
+  equals([['bold'], ['italic'], ['mono'], ['strike'], ['underline'], ['wave']]),
+));
 
 test('unmatched markers and unknown tags stay literal', () => {
-  assert.deepEqual(flat(parseInline('a -- b')), ['a -- b']);
-  assert.deepEqual(flat(parseInline('<svg> & <&nope>')), ['<svg> & <&nope>']);
+  pipe('a -- b', inlineTexts, equals(['a -- b']));
+  pipe('<svg> & <&nope>', inlineTexts, equals(['<svg> & <&nope>']));
+  // Names that every object inherits are not icons
+  pipe('<&constructor>', inlineTexts, equals(['<&constructor>']));
 });
 
-test('html tags nest and restore', () => {
-  const runs = parseInline('<color:red>r <b>rb</b></color> n');
-  assert.deepEqual(runs.map((r) => [r.text, r.style.color ?? null, Boolean(r.style.bold)]),
-    [['r ', 'red', false], ['rb', 'red', true], [' n', null, false]]);
-});
+test('html tags nest and restore', () => pipe(
+  '<color:red>r <b>rb</b></color> n',
+  parseInline(),
+  map(all([get('text'), get('style.color', null), pipe(get('style.bold'), Boolean)])),
+  equals([['r ', 'red', false], ['rb', 'red', true], [' n', null, false]]),
+));
 
 test('escape, monospace disables markup, icons, sizes', () => {
-  assert.deepEqual(flat(parseInline('~**x~**')), ['**x**']);
-  assert.deepEqual(flat(parseInline('""**x**""')), ['**x**']);
-  assert.deepEqual(flat(parseInline('<&star> hi')), ['<&star>', ' hi']);
-  assert.equal(parseInline('<size:20>big</size>')[0].style.size, 20);
+  pipe('~**x~**', inlineTexts, equals(['**x**']));
+  pipe('""**x**""', inlineTexts, equals(['**x**']));
+  pipe('<&star> hi', inlineTexts, equals(['<&star>', ' hi']));
+  pipe('<size:20>big</size>', parseInline(), get('0.style.size'), equals(20));
 });
 
-test('line markup: bullets, numbers, separators, headings, code, unicode escapes', () => {
-  const blocks = parseCreole('* a\n** b\n# one\n# two\n----\n= H\n<code>\n  x<U+003B>\n</code>');
-  assert.deepEqual(blocks.map((b) => (b.type === 'hr' ? 'hr' : `${b.indent}${b.marker ?? ''}`)),
-    ['1•', '2•', '11.', '12.', 'hr', '0', '0']);
-  assert.equal(blocks[6].runs[0].text, '  x;');
-  assert.equal(blocks[6].runs[0].style.mono, true);
-});
+test('line markup: bullets, numbers, separators, headings, code, unicode escapes', () => pipe(
+  '* a\n** b\n# one\n# two\n----\n= H\n<code>\n  x<U+003B>\n</code>',
+  parseCreole,
+  tap(pipe(
+    map(switchCase(eq(get('type'), 'hr'), 'hr', ({ indent, marker }) => `${indent}${marker ?? ''}`)),
+    equals(['1•', '2•', '11.', '12.', 'hr', '0', '0']),
+  )),
+  get('6.runs.0'),
+  tap(pipe(get('text'), equals('  x;'))),
+  get('style.mono'),
+  equals(true),
+));
 
-test('wrapping respects max width and keeps words whole', () => {
-  const base = { fontSize: 10, fontFamily: 'sans-serif' };
-  const box = layoutText(parseCreole('one two three four five six'), base, estimateText, 60);
-  assert.ok(box.lines.length > 1);
-  for (const line of box.lines) assert.ok(line.width <= 60 || line.items.length === 1);
-  const words = box.lines.flatMap((l) => l.items.map((i) => i.run.text.trim())).join(' ');
-  assert.equal(words, 'one two three four five six');
-});
+test('wrapping respects max width and keeps words whole', () => pipe(
+  'one two three four five six',
+  parseCreole,
+  layoutText({ base: { fontSize: 10, fontFamily: 'sans-serif' }, measureText: estimateText, maxWidth: 60 }),
+  get('lines'),
+  tap(pipe(size, lt(1), equals(true))),
+  tap(pipe(every(or(pipe(get('width'), (width) => lte(width, 60)()), eq(get('items.length'), 1))), equals(true))),
+  flatMap(pipe(get('items'), map(pipe(get('run.text'), callProp('trim'))))),
+  callProp('join', ' '),
+  equals('one two three four five six'),
+));

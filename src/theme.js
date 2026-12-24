@@ -1,3 +1,4 @@
+import { get, has, omit, pipe, switchCase, when } from 'riocuru';
 import { nodeStyle, arrowStyle, elementStyle } from './style.js';
 
 /** Default visual settings, close to PlantUML's default skin. */
@@ -41,27 +42,24 @@ export const defaultTheme = {
 
 /**
  * Map parsed skinparams onto theme overrides. Unknown skinparams are ignored.
- * @param {Record<string, string>} skinparams  keys are lower-cased
+ * Keys are lower-cased.
+ * @type {(skinparams: Record<string, string>) => Partial<typeof defaultTheme>}
  */
-export function themeFromSkinparams(skinparams = {}) {
-  const out = {};
-  if ('monochrome' in skinparams) out.monochrome = /^(true|reverse)$/i.test(skinparams.monochrome);
-  return out;
-}
+export const themeFromSkinparams = switchCase(
+  has('monochrome'),
+  ({ monochrome }) => ({ monochrome: /^(true|reverse)$/i.test(monochrome) }),
+  () => ({}),
+);
 
-const COLOR_PROPS = ['background', 'lineColor', 'fontColor'];
+const withoutColors = (theme) => when(
+  () => theme.monochrome,
+  omit(['background', 'lineColor', 'fontColor']),
+);
 
-function withoutColors(props, theme) {
-  if (!theme.monochrome) return props;
-  const out = { ...props };
-  for (const k of COLOR_PROPS) delete out[k];
-  return out;
-}
-
-function fontFlags(fontStyle) {
-  const s = fontStyle ?? '';
-  return { bold: /bold/.test(s), italic: /italic/.test(s) };
-}
+const fontFlags = pipe(
+  get('fontStyle', ''),
+  (style) => ({ bold: /bold/.test(style), italic: /italic/.test(style) }),
+);
 
 /**
  * @typedef {Object} ComputedStyle
@@ -80,76 +78,86 @@ function fontFlags(fontStyle) {
  * @property {string} [align]
  */
 
+// Monochrome ignores the inline [#color].
+const inlineColor = switchCase(get('theme.monochrome'), null, get('node.color'));
+
 /**
  * Resolve the final style of a node: theme defaults, then <style> rules,
  * then the inline [#color].
- * @returns {ComputedStyle}
+ * @returns {(node: import('./parser.js').MindmapNode) => ComputedStyle}
  */
-export function resolveNodeStyle(theme, rules, node) {
-  const p = withoutColors(nodeStyle(rules, node), theme);
-  const inline = theme.monochrome ? null : node.color;
-  return {
-    background: inline ?? p.background ?? theme.nodeFill,
-    lineColor: p.lineColor ?? theme.nodeStroke,
-    lineThickness: p.lineThickness ?? theme.nodeStrokeWidth,
-    fontColor: p.fontColor ?? theme.fontColor,
-    fontSize: p.fontSize ?? theme.fontSize,
-    fontFamily: p.fontFamily ?? theme.fontFamily,
-    ...fontFlags(p.fontStyle),
-    radius: p.roundCorner != null ? p.roundCorner / 2 : theme.nodeRadius,
-    paddingX: p.padding?.x ?? theme.paddingX,
-    paddingY: p.padding?.y ?? theme.paddingY,
-    maxWidth: p.maxWidth ?? theme.maxWidth,
-  };
-}
+export const resolveNodeStyle = ({ theme, rules }) => (node) => pipe(
+  node,
+  nodeStyle(rules),
+  withoutColors(theme),
+  (props) => ({
+    background: inlineColor({ theme, node }) ?? props.background ?? theme.nodeFill,
+    lineColor: props.lineColor ?? theme.nodeStroke,
+    lineThickness: props.lineThickness ?? theme.nodeStrokeWidth,
+    fontColor: props.fontColor ?? theme.fontColor,
+    fontSize: props.fontSize ?? theme.fontSize,
+    fontFamily: props.fontFamily ?? theme.fontFamily,
+    ...fontFlags(props),
+    radius: (props.roundCorner ?? theme.nodeRadius * 2) / 2,
+    paddingX: props.padding?.x ?? theme.paddingX,
+    paddingY: props.padding?.y ?? theme.paddingY,
+    maxWidth: props.maxWidth ?? theme.maxWidth,
+  }),
+);
 
-/** @returns {{ color: string, width: number }} */
-export function resolveArrowStyle(theme, rules, child) {
-  const p = withoutColors(arrowStyle(rules, child), theme);
-  return {
-    color: p.lineColor ?? theme.edgeColor,
-    width: p.lineThickness ?? theme.edgeWidth,
-  };
-}
+/** @returns {(child: import('./parser.js').MindmapNode) => { color: string, width: number }} */
+export const resolveArrowStyle = ({ theme, rules }) => pipe(
+  arrowStyle(rules),
+  withoutColors(theme),
+  (props) => ({
+    color: props.lineColor ?? theme.edgeColor,
+    width: props.lineThickness ?? theme.edgeWidth,
+  }),
+);
+
+const elementDefaults = (theme) => ({
+  title: { fontSize: theme.titleFontSize, fontStyle: 'bold' },
+  caption: { fontSize: theme.captionFontSize },
+  header: { fontSize: theme.headerFontSize, fontColor: theme.headerFontColor },
+  footer: { fontSize: theme.footerFontSize, fontColor: theme.footerFontColor },
+  legend: {
+    background: theme.legendFill,
+    lineColor: theme.legendStroke,
+    lineThickness: 1,
+    roundCorner: theme.legendRadius * 2,
+    padding: { x: theme.legendPadding, y: theme.legendPadding },
+  },
+});
 
 /**
  * Style of a document element: 'title' | 'caption' | 'header' | 'footer' | 'legend'.
- * @returns {ComputedStyle}
+ * @returns {(element: string) => ComputedStyle}
  */
-export function resolveElementStyle(theme, rules, element) {
-  const p = withoutColors(elementStyle(rules, element), theme);
-  const defaults = {
-    title: { fontSize: theme.titleFontSize, fontStyle: 'bold' },
-    caption: { fontSize: theme.captionFontSize },
-    header: { fontSize: theme.headerFontSize, fontColor: theme.headerFontColor },
-    footer: { fontSize: theme.footerFontSize, fontColor: theme.footerFontColor },
-    legend: {
-      background: theme.legendFill,
-      lineColor: theme.legendStroke,
-      lineThickness: 1,
-      roundCorner: theme.legendRadius * 2,
-      padding: { x: theme.legendPadding, y: theme.legendPadding },
-    },
-  }[element] ?? {};
-  const s = { ...defaults, ...p };
-  return {
-    background: s.background ?? 'none',
-    lineColor: s.lineColor ?? 'none',
-    lineThickness: s.lineThickness ?? 0,
-    fontColor: s.fontColor ?? theme.fontColor,
-    fontSize: s.fontSize ?? theme.fontSize,
-    fontFamily: s.fontFamily ?? theme.fontFamily,
-    ...fontFlags(s.fontStyle),
-    radius: (s.roundCorner ?? 0) / 2,
-    paddingX: s.padding?.x ?? 0,
-    paddingY: s.padding?.y ?? 0,
-    maxWidth: s.maxWidth ?? null,
-    align: s.align,
-  };
-}
+export const resolveElementStyle = ({ theme, rules }) => (element) => pipe(
+  element,
+  elementStyle(rules),
+  withoutColors(theme),
+  (props) => ({ ...elementDefaults(theme)[element], ...props }),
+  (props) => ({
+    background: props.background ?? 'none',
+    lineColor: props.lineColor ?? 'none',
+    lineThickness: props.lineThickness ?? 0,
+    fontColor: props.fontColor ?? theme.fontColor,
+    fontSize: props.fontSize ?? theme.fontSize,
+    fontFamily: props.fontFamily ?? theme.fontFamily,
+    ...fontFlags(props),
+    radius: (props.roundCorner ?? 0) / 2,
+    paddingX: props.padding?.x ?? 0,
+    paddingY: props.padding?.y ?? 0,
+    maxWidth: props.maxWidth ?? null,
+    align: props.align,
+  }),
+);
 
 /** Document background from `document { BackgroundColor ... }` or the theme. */
-export function resolveBackground(theme, rules) {
-  const p = withoutColors(elementStyle(rules, 'document'), theme);
-  return p.background ?? theme.background;
-}
+export const resolveBackground = ({ theme, rules }) => pipe(
+  'document',
+  elementStyle(rules),
+  withoutColors(theme),
+  get('background', theme.background),
+);

@@ -20,6 +20,14 @@
  * Node and decoration text is kept as raw Creole; see creole.js.
  */
 
+import {
+  all, and, append, assign, callProp, eq, filter, first, get, groupBy, gt, identity, isEmpty, last, map, not, objOf, pipe,
+  prepend, reduce, set, switchCase, tap,
+} from 'riocuru';
+import { findRule, scan } from './collection.js';
+import { raise } from './errors.js';
+import { execute, matches, toLowerCase, trim } from './text.js';
+
 // bullets, optional [#color], optional _ (boxless), then either ":multiline" or " text"
 const NODE_RE = /^([*+-])(\1*)(?:\[(#[^\]]+)\])?(_)?(?::(.*)|\s+(.*)|$)/;
 const STEREOTYPE_RE = /\s*<<\s*([\w-]+)\s*>>\s*$/;
@@ -53,13 +61,294 @@ const MULTILINE_END_RE = /;\s*(?:<<\s*[\w-]+\s*>>)?\s*$/;
  */
 
 /**
- * @param {string} source
- * @returns {MindmapDocument}
+ * A statement of the source: `change(lines)(state)` applies it to the parser state.
+ * A statement with `closes` takes the following lines, up to the one it accepts.
+ * @typedef {{ change: (lines: string[]) => (state: object) => object, closes?: (raw: string) => boolean,
+ *             what?: string, keepsLast?: boolean, index: number, lines: string[] }} Statement
  */
-export function parse(source) {
-  const lines = String(source).split(/\r?\n/);
-  /** @type {MindmapDocument} */
-  const doc = {
+
+const fail = ({ index, message }) => raise(new SyntaxError(`Line ${index + 1}: ${message}`));
+
+const joinLines = callProp('join', '\n');
+const trimNewlines = callProp('replace', /^\n+|\n+$/g, '');
+const joinTrimmed = pipe(map(trim), joinLines, trimNewlines);
+
+/** The group of a match, lower-cased. */
+const keyword = (path) => pipe(get(path), toLowerCase);
+
+const changeDoc = (change) => assign({ doc: pipe(get('doc'), change) });
+
+/** A statement on one line. */
+const single = (change) => ({ change: () => change });
+
+/** A statement on several lines, up to `end`. */
+const block = ({ end, what, change }) => ({ closes: pipe(trim, matches(end)), what, change });
+
+/** A text on the line of the keyword or, without one, on the lines up to `end`. */
+const textOrBlock = ({ end, what, change }) => switchCase(
+  isEmpty, pipe(() => ({ end, what, change: pipe(joinTrimmed, change) }), block),
+  pipe(change, single),
+);
+
+// ---------------------------------------------------------------- nodes
+
+const splitStereotype = (text) => pipe(
+  text,
+  execute(STEREOTYPE_RE),
+  switchCase(
+    Boolean,
+    (match) => ({ text: text.slice(0, match.index), stereotype: match[1] }),
+    () => ({ text, stereotype: null }),
+  ),
+);
+
+const indentOf = (line) => /^[ \t]*/.exec(line)[0].length;
+
+const commonIndent = pipe(
+  filter(trim),
+  map(indentOf),
+  switchCase(isEmpty, 0, (indents) => Math.min(...indents)),
+);
+
+/**
+ * Remove the indentation shared by the continuation lines of a multiline node
+ * (the first part follows ":" directly and is only right-trimmed).
+ */
+const dedent = ([first, ...rest]) => pipe(
+  rest,
+  commonIndent,
+  (indent) => pipe(rest, map(callProp('slice', indent))),
+  prepend([first]),
+  map(callProp('trimEnd')),
+  joinLines,
+);
+
+const singleLineText = pipe(splitStereotype, assign({ text: pipe(get('text'), trim) }));
+
+const multilineText = (lines) => pipe(
+  lines,
+  last,
+  splitStereotype,
+  assign({
+    text: pipe(
+      get('text'),
+      callProp('replace', /;\s*$/, ''),
+      (lastLine) => [...lines.slice(0, -1), lastLine],
+      dedent,
+      trimNewlines,
+    ),
+  }),
+);
+
+const isDepth = (depth) => eq(get('place.depth'), depth);
+
+// Descendants of a first-level branch inherit its side.
+const sideOf = switchCase(
+  isDepth(1), 'root',
+  not(isDepth(2)), get('state.branchSide'),
+  eq(get('place.bullet'), '+'), 'right',
+  eq(get('place.bullet'), '-'), 'left',
+  get('state.side'),
+);
+
+const failAt = (messageOf) => pipe(all({ index: get('place.index'), message: messageOf }), fail);
+
+const checkPlace = tap(switchCase(
+  and(isDepth(1), get('state.path.length')), failAt('only one root node is allowed'),
+  gt(get('place.depth'), ({ state }) => state.path.length + 1),
+  failAt(({ place }) => `node at depth ${place.depth} has no parent`),
+  undefined,
+));
+
+/**
+ * Add a node to the state. `place` is what its first line says: index, bullet, depth, color and boxless.
+ */
+const addNode = (place) => ({ text, stereotype }) => (state) => pipe(
+  { state, place },
+  checkPlace,
+  all({
+    side: sideOf,
+    id: () => state.nodes.length,
+    ancestors: () => state.path.slice(0, place.depth - 1),
+  }),
+  tap(({ side, id, ancestors }) => state.nodes.push({
+    id,
+    parent: last(ancestors),
+    node: { text, depth: place.depth, side, color: place.color, boxless: place.boxless, stereotype },
+  })),
+  ({ side, id, ancestors }) => ({ ...state, path: [...ancestors, id], branchSide: side }),
+);
+
+const openNode = pipe(
+  all({
+    place: all({
+      index: get('index'),
+      bullet: get('match.1'),
+      depth: ({ match }) => 1 + match[2].length,
+      color: get('match.3', null),
+      boxless: pipe(get('match.4'), Boolean),
+    }),
+    multiStart: get('match.5'),
+    text: get('match.6', ''),
+  }),
+  ({ place, multiStart, text }) => pipe(
+    multiStart,
+    switchCase(
+      eq(undefined), () => pipe(text, singleLineText, addNode(place), single),
+      matches(MULTILINE_END_RE), (line) => pipe([line], multilineText, addNode(place), single),
+      (line) => ({
+        closes: matches(MULTILINE_END_RE),
+        keepsLast: true,
+        what: 'multiline node (missing ";")',
+        change: pipe(prepend([line]), multilineText, addNode(place)),
+      }),
+    ),
+  ),
+);
+
+/** Nest the nodes under their parents, from the root down. */
+const nestNodes = (childrenOf) => ({ id, node }) => ({
+  ...node,
+  children: (childrenOf.get(id) ?? []).map(nestNodes(childrenOf)),
+});
+
+const buildTree = (nodes) => pipe(
+  nodes,
+  first,
+  switchCase(Boolean, pipe(nodes, groupBy('parent'), nestNodes), null),
+);
+
+// ---------------------------------------------------------------- statements
+
+const appendStyle = (css) => changeDoc(assign({ style: pipe(get('style'), append(`${css}\n`)) }));
+
+const openStyle = pipe(
+  get('match.1'),
+  switchCase(
+    matches(/<\/style>/i),
+    pipe(callProp('replace', /<\/style>.*$/i, ''), appendStyle, single),
+    pipe(
+      (firstLine) => ({
+        end: /^<\/style>$/i,
+        what: '<style> block',
+        change: pipe(joinLines, prepend(`${firstLine}\n`), appendStyle),
+      }),
+      block,
+    ),
+  ),
+);
+
+const setSkinparam = ([, name, value]) => assign({
+  skinparams: ({ skinparams }) => ({ ...skinparams, [name.toLowerCase()]: value.trim() }),
+});
+
+const setText = (name) => (text) => changeDoc(set(name, text));
+
+const DEFAULT_ALIGN = { header: 'right', footer: 'center' };
+
+const openBanner = pipe(
+  all({
+    kind: keyword('match.2'),
+    align: get('match.1'),
+    text: get('match.3', ''),
+  }),
+  assign({ align: ({ kind, align }) => (align ?? DEFAULT_ALIGN[kind]).toLowerCase() }),
+  ({ kind, align, text }) => pipe(
+    text,
+    trim,
+    textOrBlock({
+      end: new RegExp(`^end\\s*${kind}$`, 'i'),
+      what: kind,
+      change: pipe(all({ text: identity, align }), setText(kind)),
+    }),
+  ),
+);
+
+const openLegend = ({ match: [, position = 'bottom', align = 'center'] }) => block({
+  end: /^end\s*legend$/i,
+  what: 'legend',
+  change: pipe(
+    joinTrimmed,
+    (text) => ({ text, position: position.toLowerCase(), align: align.toLowerCase() }),
+    setText('legend'),
+  ),
+});
+
+/** The first pattern that matches a trimmed line tells how to read it. */
+const RULES = [
+  // Blank lines, comments and the optional @startmindmap / @endmindmap
+  { pattern: /^$|^'|^@(?:start|end)mindmap/i, open: () => single(identity) },
+  {
+    pattern: /^(left|right)\s+side$/i,
+    open: pipe(keyword('match.1'), (side) => set('side', side), single),
+  },
+  {
+    pattern: /^(top\s+to\s+bottom|left\s+to\s+right|right\s+to\s+left)\s+direction$/i,
+    open: pipe(keyword('match.1'), callProp('replace', /\s+/g, '-'), setText('direction'), single),
+  },
+  { pattern: /^<style>(.*)$/i, open: openStyle },
+  {
+    pattern: /^skinparam\s+(\S+)\s+(.+)$/i,
+    open: pipe(get('match'), setSkinparam, changeDoc, single),
+  },
+  {
+    pattern: /^title(?:\s+(.*))?$/i,
+    open: pipe(
+      get('match.1', ''),
+      trim,
+      textOrBlock({ end: /^end\s*title$/i, what: 'title', change: setText('title') }),
+    ),
+  },
+  {
+    pattern: /^caption\s+(.+)$/i,
+    open: pipe(get('match.1'), trim, setText('caption'), single),
+  },
+  { pattern: /^(?:(left|center|right)\s+)?(header|footer)(?:\s+(.*))?$/i, open: openBanner },
+  { pattern: /^legend(?:\s+(top|bottom))?(?:\s+(left|center|right))?\s*$/i, open: openLegend },
+  { pattern: NODE_RE, open: openNode },
+  {
+    pattern: /^/,
+    open: ({ index, raw }) => single(() => fail({ index, message: `cannot parse "${raw}"` })),
+  },
+];
+
+const openStatement = ({ item: raw, index }) => pipe(
+  raw,
+  trim,
+  findRule(RULES),
+  ({ open, match }) => open({ index, raw, match }),
+  assign({ index, lines: () => [] }),
+  switchCase(
+    get('closes'), objOf('state'),
+    (statement) => ({ state: null, items: [statement] }),
+  ),
+);
+
+const continueStatement = ({ state: statement, item: raw }) => pipe(
+  { ...statement, lines: [...statement.lines, raw] },
+  switchCase(
+    not(() => statement.closes(raw)), objOf('state'),
+    get('keepsLast'), (longer) => ({ state: null, items: [longer] }),
+    () => ({ state: null, items: [statement] }),
+  ),
+);
+
+const unterminated = ({ index, what }) => ({
+  lines: [],
+  change: () => () => fail({ index, message: `unterminated ${what}` }),
+});
+
+/** Group the lines into statements. Errors are kept for later, so that the first one is reported. */
+const readStatements = pipe(
+  scan({ initial: null, step: switchCase(get('state'), continueStatement, openStatement) }),
+  switchCase(
+    get('state'), ({ state, items }) => [...items, unterminated(state)],
+    get('items'),
+  ),
+);
+
+const initialState = () => ({
+  doc: {
     root: null,
     title: null,
     caption: null,
@@ -69,164 +358,23 @@ export function parse(source) {
     direction: 'left-to-right',
     style: '',
     skinparams: {},
-  };
-  /** @type {MindmapNode[]} stack[i] = last node seen at depth i+1 */
-  const stack = [];
-  let defaultSide = 'right';
-  let i = 0;
-
-  const fail = (lineIndex, msg) => {
-    throw new SyntaxError(`Line ${lineIndex + 1}: ${msg}`);
-  };
-
-  /** Collect lines until one matches `endRe`; returns the trimmed lines. */
-  const readBlock = (startIndex, endRe, what) => {
-    const out = [];
-    for (let j = startIndex + 1; j < lines.length; j++) {
-      if (endRe.test(lines[j].trim())) {
-        i = j;
-        return out;
-      }
-      out.push(lines[j]);
-    }
-    return fail(startIndex, `unterminated ${what}`);
-  };
-  const joinTrimmed = (ls) => ls.map((l) => l.trim()).join('\n').replace(/^\n+|\n+$/g, '');
-
-  for (i = 0; i < lines.length; i++) {
-    const raw = lines[i];
-    const line = raw.trim();
-    const lineIndex = i;
-    if (!line || line.startsWith("'")) continue;
-    if (/^@(start|end)mindmap/i.test(line)) continue;
-    if (/^left\s+side$/i.test(line)) { defaultSide = 'left'; continue; }
-    if (/^right\s+side$/i.test(line)) { defaultSide = 'right'; continue; }
-
-    let m;
-    if ((m = /^(top\s+to\s+bottom|left\s+to\s+right|right\s+to\s+left)\s+direction$/i.exec(line))) {
-      doc.direction = /** @type {Direction} */ (m[1].toLowerCase().split(/\s+/).join('-'));
-      continue;
-    }
-
-    if ((m = /^<style>(.*)$/i.exec(line))) {
-      const rest = m[1];
-      const close = rest.search(/<\/style>/i);
-      if (close >= 0) {
-        doc.style += rest.slice(0, close) + '\n';
-      } else {
-        doc.style += rest + '\n' + readBlock(lineIndex, /^<\/style>$/i, '<style> block').join('\n') + '\n';
-      }
-      continue;
-    }
-
-    if ((m = /^skinparam\s+(\S+)\s+(.+)$/i.exec(line))) {
-      doc.skinparams[m[1].toLowerCase()] = m[2].trim();
-      continue;
-    }
-
-    if ((m = /^title(?:\s+(.*))?$/i.exec(line))) {
-      doc.title = m[1]?.trim()
-        ? m[1].trim()
-        : joinTrimmed(readBlock(lineIndex, /^end\s*title$/i, 'title'));
-      continue;
-    }
-
-    if ((m = /^caption\s+(.+)$/i.exec(line))) {
-      doc.caption = m[1].trim();
-      continue;
-    }
-
-    if ((m = /^(?:(left|center|right)\s+)?(header|footer)(?:\s+(.*))?$/i.exec(line))) {
-      const kind = m[2].toLowerCase();
-      const align = /** @type {HAlign} */ ((m[1] ?? (kind === 'header' ? 'right' : 'center')).toLowerCase());
-      const text = m[3]?.trim()
-        ? m[3].trim()
-        : joinTrimmed(readBlock(lineIndex, new RegExp(`^end\\s*${kind}$`, 'i'), kind));
-      doc[kind] = { text, align };
-      continue;
-    }
-
-    if ((m = /^legend(?:\s+(top|bottom))?(?:\s+(left|center|right))?\s*$/i.exec(line))) {
-      doc.legend = {
-        text: joinTrimmed(readBlock(lineIndex, /^end\s*legend$/i, 'legend')),
-        position: /** @type {'top'|'bottom'} */ ((m[1] ?? 'bottom').toLowerCase()),
-        align: /** @type {HAlign} */ ((m[2] ?? 'center').toLowerCase()),
-      };
-      continue;
-    }
-
-    m = NODE_RE.exec(line);
-    if (!m) fail(lineIndex, `cannot parse "${raw}"`);
-    const [, bullet, rest, color, boxless, multiStart, singleText] = m;
-    const depth = 1 + rest.length;
-
-    let text;
-    let stereotype = null;
-    if (multiStart !== undefined) {
-      // Multiline: everything from ":" up to the first line ending with ";".
-      const parts = [multiStart];
-      let j = i;
-      while (!MULTILINE_END_RE.test(parts[parts.length - 1])) {
-        j++;
-        if (j >= lines.length) fail(lineIndex, 'unterminated multiline node (missing ";")');
-        parts.push(lines[j]);
-      }
-      i = j;
-      let last = parts.pop();
-      const st = STEREOTYPE_RE.exec(last);
-      if (st) { stereotype = st[1]; last = last.slice(0, st.index); }
-      parts.push(last.replace(/;\s*$/, ''));
-      text = dedent(parts).replace(/^\n+|\n+$/g, '');
-    } else {
-      text = (singleText ?? '').trim();
-      const st = STEREOTYPE_RE.exec(text);
-      if (st) { stereotype = st[1]; text = text.slice(0, st.index).trim(); }
-    }
-
-    /** @type {MindmapNode} */
-    const node = {
-      text,
-      depth,
-      side: 'right',
-      color: color ?? null,
-      boxless: Boolean(boxless),
-      stereotype,
-      children: [],
-    };
-
-    if (depth === 1) {
-      if (doc.root) fail(lineIndex, 'only one root node is allowed');
-      node.side = 'root';
-      doc.root = node;
-      stack.length = 0;
-      stack.push(node);
-      continue;
-    }
-
-    const parent = stack[depth - 2];
-    if (!parent) fail(lineIndex, `node at depth ${depth} has no parent`);
-    if (bullet === '+') node.side = 'right';
-    else if (bullet === '-') node.side = 'left';
-    else node.side = defaultSide;
-    // Descendants of a first-level branch inherit its side.
-    if (depth > 2) node.side = parent.side;
-
-    parent.children.push(node);
-    stack.length = depth - 1;
-    stack.push(node);
-  }
-
-  return doc;
-}
+  },
+  // Side of the first-level "*" branches, set by "left side" and "right side"
+  side: 'right',
+  // The last node and its ancestors, by id from the root down, and the side of their branch
+  path: [],
+  branchSide: 'root',
+  nodes: [],
+});
 
 /**
- * Remove the indentation shared by the continuation lines of a multiline node
- * (the first part follows ":" directly and is only right-trimmed).
- * @param {string[]} parts
+ * @type {(source: string) => MindmapDocument}
  */
-function dedent(parts) {
-  const [first, ...rest] = parts;
-  const indents = rest.filter((l) => l.trim()).map((l) => /^[ \t]*/.exec(l)[0].length);
-  const cut = indents.length ? Math.min(...indents) : 0;
-  return [first.trimEnd(), ...rest.map((l) => l.slice(cut).trimEnd())].join('\n');
-}
+export const parse = pipe(
+  (source) => String(source),
+  callProp('split', /\r?\n/),
+  readStatements,
+  map(({ change, lines }) => change(lines)),
+  reduce((state, change) => change(state), initialState),
+  ({ doc, nodes }) => ({ ...doc, root: buildTree(nodes) }),
+);

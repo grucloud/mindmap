@@ -95,7 +95,7 @@ export interface RenderOptions {
  *
  * @example
  *   const svg = render()(source);
- *   pipe([readSource, render({ theme: { nodeFill: '#fff' } }), writeSvg]);
+ *   pipe(readSource, render({ theme: { nodeFill: '#fff' } }), writeSvg);
  */
 export function render(options?: RenderOptions): (source: string) => string;
 

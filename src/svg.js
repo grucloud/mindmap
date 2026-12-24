@@ -1,189 +1,329 @@
 /**
  * Turn a laid-out mindmap (plus title, legend, etc.) into an SVG string.
  */
+import {
+  all, and, assign, callProp, eq, filter, filterOut, get, gte, isEmpty, isIn, map, not, or,
+  pipe, prepend, some, switchCase, unless, when,
+} from 'riocuru';
+import { mergeAdjacent, scan } from './collection.js';
 import { icons } from './icons.js';
+import { matches, toLowerCase, trim } from './text.js';
 
-export function escapeXml(s) {
-  return String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
+export const escapeXml = pipe(
+  (text) => String(text),
+  callProp('replace', /&/g, '&amp;'),
+  callProp('replace', /</g, '&lt;'),
+  callProp('replace', />/g, '&gt;'),
+  callProp('replace', /"/g, '&quot;'),
+  callProp('replace', /'/g, '&apos;'),
+);
 
 /**
  * PlantUML accepts "#RGB", "#RRGGBB" and named colors written as "#Name" or
  * "Name". SVG wants named colors without the "#" (and we lower-case them).
  */
-export function normalizeColor(color) {
-  if (!color) return color;
-  const c = color.trim();
-  if (/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(c)) return c;
-  return c.replace(/^#/, '').toLowerCase();
-}
+export const normalizeColor = when(Boolean, pipe(
+  trim,
+  unless(
+    matches(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i),
+    pipe(callProp('replace', /^#/, ''), toLowerCase),
+  ),
+));
+
+const colorAttr = pipe(normalizeColor, escapeXml);
 
 const r = (n) => Math.round(n * 100) / 100;
-const attr = (name, value) => (value == null || value === '' ? '' : ` ${name}="${escapeXml(value)}"`);
+const join = callProp('join', '');
+
+/** Attributes from { name: value }. Those without a value are left out. */
+const attributes = pipe(
+  Object.entries,
+  filterOut(([, value]) => pipe(value, or(eq(null), eq(undefined), eq('')))),
+  map(([name, value]) => ` ${name}="${escapeXml(value)}"`),
+  join,
+);
 
 // ---------------------------------------------------------------- text
 
-/**
- * Attributes for a run, relative to the enclosing <text> element's base font.
- */
-function runAttrs(item, base) {
-  const { font, run } = item;
-  const deco = [run.style.underline ? 'underline' : '', run.style.strike ? 'line-through' : '']
-    .filter(Boolean).join(' ');
-  return attr('font-family', font.fontFamily !== base.fontFamily ? font.fontFamily : null)
-    + attr('font-size', font.fontSize !== base.fontSize ? r(font.fontSize) : null)
-    + attr('font-weight', font.bold !== base.bold ? (font.bold ? 'bold' : 'normal') : null)
-    + attr('font-style', font.italic !== base.italic ? (font.italic ? 'italic' : 'normal') : null)
-    + attr('fill', run.style.color ? normalizeColor(run.style.color) : null)
-    + attr('text-decoration', deco || null);
-}
+const decorations = pipe(
+  all([switchCase(get('underline'), 'underline', null), switchCase(get('strike'), 'line-through', null)]),
+  filter(Boolean),
+  callProp('join', ' '),
+);
+
+/** The value of a font property, when it differs from the one of the enclosing <text>. */
+const changed = (name) => switchCase(eq(get(['font', name]), get(['base', name])), null, get(['font', name]));
+
+const runAttrs = pipe(
+  all({
+    'font-family': changed('fontFamily'),
+    'font-size': pipe(changed('fontSize'), when(Boolean, r)),
+    'font-weight': pipe(changed('bold'), switchCase(eq(null), null, Boolean, 'bold', 'normal')),
+    'font-style': pipe(changed('italic'), switchCase(eq(null), null, Boolean, 'italic', 'normal')),
+    fill: pipe(get('run.style.color'), normalizeColor),
+    'text-decoration': pipe(get('run.style'), decorations),
+  }),
+  attributes,
+);
+
+const renderRun = (base) => ({ font, run }) => pipe(
+  { font, run, base },
+  runAttrs,
+  (attrs) => ({ attrs, text: escapeXml(run.text) }),
+  switchCase(get('attrs'), ({ attrs, text }) => `<tspan${attrs}>${text}</tspan>`, get('text')),
+);
+
+const baseEmphasis = pipe(
+  all({
+    'font-weight': switchCase(get('bold'), 'bold', null),
+    'font-style': switchCase(get('italic'), 'italic', null),
+  }),
+  attributes,
+);
+
+/** A <text> element with runs that follow each other. */
+const renderRuns = (style) => ({ x, y, anchor, items }) => pipe(
+  items,
+  map(renderRun(style)),
+  join,
+  (content) => `<text x="${r(x)}" y="${r(y)}" text-anchor="${anchor}" dominant-baseline="central"`
+    + ` xml:space="preserve" font-family="${escapeXml(style.fontFamily)}" font-size="${style.fontSize}"`
+    + baseEmphasis(style)
+    + ` fill="${colorAttr(style.fontColor)}">${content}</text>`,
+);
+
+const renderRule = ({ x1, x2, y, color, dash = '' }) =>
+  `<line x1="${r(x1)}" y1="${r(y)}" x2="${r(x2)}" y2="${r(y)}" stroke="${colorAttr(color)}" stroke-width="1"${dash}/>`;
+
+/** A separator: "=" is a double line and "." a dashed one. */
+const renderSeparator = pipe(
+  all({
+    char: get('line.char'),
+    x1: get('left'),
+    x2: ({ left, contentWidth }) => left + contentWidth,
+    y: get('middle'),
+    color: get('style.fontColor'),
+  }),
+  switchCase(
+    eq(get('char'), '='), (rule) => [{ ...rule, y: rule.y - 1.5 }, { ...rule, y: rule.y + 1.5 }],
+    eq(get('char'), '.'), (rule) => [{ ...rule, dash: ' stroke-dasharray="2,2"' }],
+    (rule) => [rule],
+  ),
+  map(renderRule),
+  join,
+);
+
+const WAVE_STEP = 2;
+
+/** A zig-zag underline for ~~waved~~ text (SVG has no portable wavy decoration). */
+const renderWave = ({ x, y, width, color }) => pipe(
+  width,
+  (length) => Math.ceil(length / WAVE_STEP) + 1,
+  (length) => Array.from({ length }, (_, i) => x + i * WAVE_STEP),
+  filter(gte(x + width)),
+  map((px, i) => `${r(px)},${r(y + (i % 2) * 1.5)}`),
+  callProp('join', ' L'),
+  (points) => `<path class="wave" d="M${points}" fill="none" stroke="${colorAttr(color)}" stroke-width="1"/>`,
+);
+
+const isWaved = and(get('run.style.wave'), pipe(get('run.text'), trim));
+
+/** What is drawn under a run: the wave and the background color. */
+const renderMarks = ({ line, start, top, middle, style }) => pipe(
+  all([
+    switchCase(
+      isWaved,
+      pipe(
+        ({ x, width, font, run }) => ({
+          x: start + x,
+          y: middle + font.fontSize * 0.55,
+          width,
+          color: run.style.color ?? style.fontColor,
+        }),
+        renderWave,
+      ),
+      '',
+    ),
+    switchCase(
+      get('run.style.back'),
+      ({ x, width, run }) =>
+        `<rect x="${r(start + x)}" y="${r(top)}" width="${r(width)}" height="${r(line.height)}" fill="${colorAttr(run.style.back)}"/>`,
+      '',
+    ),
+  ]),
+  join,
+);
+
+const renderIcon = ({ start, middle, style }) => ({ x, font: { fontSize }, run }) =>
+  `<g class="icon icon-${run.icon}" transform="translate(${r(start + x)},${r(middle - fontSize / 2)}) scale(${r(fontSize / 8)})"`
+  + ` fill="${colorAttr(run.style.color ?? style.fontColor)}">${icons[run.icon]}</g>`;
+
+const isIcon = get('run.icon');
+
+/** Lines up the text between two icons. */
+const groupRuns = pipe(
+  map((item) => ({ icon: isIcon(item), items: [item] })),
+  mergeAdjacent({
+    same: and(not(get('previous.icon')), not(get('item.icon'))),
+    merge: ({ previous, item }) => ({ items: [...previous.items, ...item.items] }),
+  }),
+);
+
+/** Icons break a line into segments, each at its own place. */
+const renderSegments = (place) => pipe(
+  get('items'),
+  groupRuns,
+  map(switchCase(
+    get('icon'), pipe(get('items.0'), renderIcon(place)),
+    pipe(
+      ({ items }) => ({ x: place.start + items[0].x, y: place.middle, anchor: 'start', items }),
+      renderRuns(place.style),
+    ),
+  )),
+  join,
+);
+
+const ANCHORS = {
+  left: ({ left, items }) => ({ anchor: 'start', x: left + items[0].x }),
+  center: ({ left, contentWidth }) => ({ anchor: 'middle', x: left + contentWidth / 2 }),
+  right: ({ left, contentWidth }) => ({ anchor: 'end', x: left + contentWidth }),
+};
+
+// One <text> per line, anchored by alignment so small font-metric
+// differences between the estimate and the real font stay invisible.
+const renderWholeLine = ({ align, left, contentWidth, middle, style }) => pipe(
+  get('items'),
+  switchCase(
+    isEmpty, '',
+    (items) => pipe(
+      { left, contentWidth, items },
+      ANCHORS[align],
+      assign({ y: middle, items }),
+      renderRuns(style),
+    ),
+  ),
+);
+
+const renderTextLine = (place) => pipe(
+  place,
+  get('line'),
+  all([
+    pipe(get('items'), map(renderMarks(place)), join),
+    switchCase(pipe(get('items'), some(isIcon)), renderSegments(place), renderWholeLine(place)),
+  ]),
+  join,
+);
+
+/** Space before a line in its content area. */
+const alignOffset = ({ align, free }) => pipe(align, switchCase(eq('center'), free / 2, eq('right'), free, 0));
 
 /**
  * Render a laid-out text box.
- * @param {import('./creole.js').TextBox} box
- * @param {number} ox  left of the content area
- * @param {number} oy  top of the content area
- * @param {number} contentWidth
- * @param {'left'|'center'|'right'} align
- * @param {import('./theme.js').ComputedStyle} style
+ * @param {{ left: number, top: number, contentWidth: number, align: 'left'|'center'|'right',
+ *           style: import('./theme.js').ComputedStyle }} area  the content area
+ * @returns {(box: import('./creole.js').TextBox) => string}
  */
-function renderText(box, ox, oy, contentWidth, align, style) {
-  const base = {
-    fontFamily: style.fontFamily,
-    fontSize: style.fontSize,
-    bold: style.bold,
-    italic: style.italic,
-  };
-  const textOpen = (x, anchor) => `<text x="${r(x)}" y="__Y__" text-anchor="${anchor}" dominant-baseline="central"`
-    + ` xml:space="preserve" font-family="${escapeXml(base.fontFamily)}" font-size="${base.fontSize}"`
-    + `${base.bold ? ' font-weight="bold"' : ''}${base.italic ? ' font-style="italic"' : ''}`
-    + ` fill="${escapeXml(normalizeColor(style.fontColor))}">`;
-  const out = [];
-
-  for (const line of box.lines) {
-    const offset = align === 'center' ? (contentWidth - line.width) / 2
-      : align === 'right' ? contentWidth - line.width : 0;
-    const cy = oy + line.y + line.height / 2;
-    const offsetFor = (it) => offset + it.x;
-
-    if (line.type === 'hr') {
-      const stroke = ` stroke="${escapeXml(normalizeColor(style.fontColor))}" stroke-width="1"`;
-      const dash = line.char === '.' ? ' stroke-dasharray="2,2"' : '';
-      const x2 = ox + contentWidth;
-      if (line.char === '=') {
-        out.push(`<line x1="${r(ox)}" y1="${r(cy - 1.5)}" x2="${r(x2)}" y2="${r(cy - 1.5)}"${stroke}/>`);
-        out.push(`<line x1="${r(ox)}" y1="${r(cy + 1.5)}" x2="${r(x2)}" y2="${r(cy + 1.5)}"${stroke}/>`);
-      } else {
-        out.push(`<line x1="${r(ox)}" y1="${r(cy)}" x2="${r(x2)}" y2="${r(cy)}"${stroke}${dash}/>`);
-      }
-      continue;
-    }
-
-    for (const it of line.items) {
-      if (it.run.style.wave && it.run.text.trim()) {
-        out.push(wavePath(ox + offsetFor(it), cy + it.font.fontSize * 0.55, it.width,
-          normalizeColor(it.run.style.color ?? style.fontColor)));
-      }
-      if (it.run.style.back) {
-        out.push(`<rect x="${r(ox + offsetFor(it))}" y="${r(oy + line.y)}" width="${r(it.width)}" height="${r(line.height)}"`
-          + ` fill="${escapeXml(normalizeColor(it.run.style.back))}"/>`);
-      }
-    }
-
-    const tspan = (it) => {
-      const a = runAttrs(it, base);
-      return a ? `<tspan${a}>${escapeXml(it.run.text)}</tspan>` : escapeXml(it.run.text);
-    };
-    const hasIcons = line.items.some((it) => it.run.icon);
-
-    if (!hasIcons) {
-      // One <text> per line, anchored by alignment so small font-metric
-      // differences between the estimate and the real font stay invisible.
-      if (!line.items.length) continue;
-      const x = align === 'center' ? ox + contentWidth / 2 : align === 'right' ? ox + contentWidth : ox + line.items[0].x;
-      const anchor = align === 'center' ? 'middle' : align === 'right' ? 'end' : 'start';
-      out.push(textOpen(x, anchor).replace('__Y__', r(cy)) + line.items.map(tspan).join('') + '</text>');
-      continue;
-    }
-
-    // Icons break the line into separately positioned segments.
-    let segment = [];
-    const flush = () => {
-      if (!segment.length) return;
-      out.push(textOpen(ox + offset + segment[0].x, 'start').replace('__Y__', r(cy)) + segment.map(tspan).join('') + '</text>');
-      segment = [];
-    };
-    for (const it of line.items) {
-      if (!it.run.icon) { segment.push(it); continue; }
-      flush();
-      const size = it.font.fontSize;
-      const color = normalizeColor(it.run.style.color ?? style.fontColor);
-      out.push(`<g class="icon icon-${it.run.icon}" transform="translate(${r(ox + offset + it.x)},${r(cy - size / 2)}) scale(${r(size / 8)})"`
-        + ` fill="${escapeXml(color)}">${icons[it.run.icon]}</g>`);
-    }
-    flush();
-  }
-  return out.join('');
-}
-
-/** A zig-zag underline for ~~waved~~ text (SVG has no portable wavy decoration). */
-function wavePath(x, y, width, color) {
-  const step = 2;
-  let d = `M${r(x)},${r(y)}`;
-  for (let i = 1, px = x + step; px <= x + width; i++, px += step) d += ` L${r(px)},${r(y + (i % 2 ? 1.5 : 0))}`;
-  return `<path class="wave" d="${d}" fill="none" stroke="${escapeXml(color)}" stroke-width="1"/>`;
-}
+const renderText = ({ left, top, contentWidth, align, style }) => pipe(
+  get('lines'),
+  map(pipe(
+    (line) => ({
+      line,
+      align,
+      style,
+      left,
+      contentWidth,
+      start: left + alignOffset({ align, free: contentWidth - line.width }),
+      top: top + line.y,
+      middle: top + line.y + line.height / 2,
+    }),
+    switchCase(eq(get('line.type'), 'hr'), renderSeparator, renderTextLine),
+  )),
+  join,
+);
 
 // ---------------------------------------------------------------- diagram
 
-function edgePath({ from, to, axis, dir }) {
-  if (axis === 'y') {
-    const x1 = from.x + from.width / 2;
-    const y1 = dir > 0 ? from.y + from.height : from.y;
-    const x2 = to.x + to.width / 2;
-    const y2 = dir > 0 ? to.y : to.y + to.height;
-    const my = (y1 + y2) / 2;
-    return `M${r(x1)},${r(y1)} C${r(x1)},${r(my)} ${r(x2)},${r(my)} ${r(x2)},${r(y2)}`;
-  }
-  const x1 = dir > 0 ? from.x + from.width : from.x;
-  const y1 = from.y + from.height / 2;
-  const x2 = dir > 0 ? to.x : to.x + to.width;
-  const y2 = to.y + to.height / 2;
-  const mx = (x1 + x2) / 2;
-  return `M${r(x1)},${r(y1)} C${r(mx)},${r(y1)} ${r(mx)},${r(y2)} ${r(x2)},${r(y2)}`;
-}
+const isForward = eq(get('dir'), 1);
 
-function renderNode(n) {
-  const { source, style } = n;
-  const parts = [];
-  if (!source.boxless) {
-    parts.push(
-      `<rect x="${r(n.x)}" y="${r(n.y)}" width="${r(n.width)}" height="${r(n.height)}"`
-      + ` rx="${r(style.radius)}" ry="${r(style.radius)}"`
-      + ` fill="${escapeXml(normalizeColor(style.background))}"`
-      + ` stroke="${escapeXml(normalizeColor(style.lineColor))}" stroke-width="${style.lineThickness}"/>`,
-    );
-  }
-  // Single-line text is centred in its box; multi-line text is left-aligned like PlantUML.
-  const align = n.text.lines.length === 1 ? 'center' : 'left';
-  parts.push(renderText(n.text, n.x + style.paddingX, n.y + (n.height - n.text.height) / 2, n.width - style.paddingX * 2, align, style));
-  const cls = ['node', `depth-${source.depth}`, source.stereotype ? `stereotype-${source.stereotype}` : '']
-    .filter(Boolean).join(' ');
-  return `<g class="${escapeXml(cls)}">${parts.join('')}</g>`;
-}
+const verticalEdge = pipe(
+  all({
+    x1: ({ from }) => from.x + from.width / 2,
+    y1: switchCase(isForward, ({ from }) => from.y + from.height, get('from.y')),
+    x2: ({ to }) => to.x + to.width / 2,
+    y2: switchCase(isForward, get('to.y'), ({ to }) => to.y + to.height),
+  }),
+  assign({ my: ({ y1, y2 }) => (y1 + y2) / 2 }),
+  map(r),
+  ({ x1, y1, x2, y2, my }) => `M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}`,
+);
 
-function renderDiagram(diagram) {
-  const edgeEls = diagram.edges
-    .map((e) => `<path d="${edgePath(e)}" fill="none" stroke="${escapeXml(normalizeColor(e.style.color))}" stroke-width="${e.style.width}"/>`)
-    .join('\n      ');
-  const nodeEls = diagram.nodes.map(renderNode).join('\n      ');
-  return `    <g class="edges">\n      ${edgeEls}\n    </g>\n    <g class="nodes">\n      ${nodeEls}\n    </g>`;
-}
+const horizontalEdge = pipe(
+  all({
+    x1: switchCase(isForward, ({ from }) => from.x + from.width, get('from.x')),
+    y1: ({ from }) => from.y + from.height / 2,
+    x2: switchCase(isForward, get('to.x'), ({ to }) => to.x + to.width),
+    y2: ({ to }) => to.y + to.height / 2,
+  }),
+  assign({ mx: ({ x1, x2 }) => (x1 + x2) / 2 }),
+  map(r),
+  ({ x1, y1, x2, y2, mx }) => `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`,
+);
+
+const edgePath = switchCase(eq(get('axis'), 'y'), verticalEdge, horizontalEdge);
+
+const renderEdge = (edge) =>
+  `<path d="${edgePath(edge)}" fill="none" stroke="${colorAttr(edge.style.color)}" stroke-width="${edge.style.width}"/>`;
+
+const renderBox = ({ x, y, width, height, style }) =>
+  `<rect x="${r(x)}" y="${r(y)}" width="${r(width)}" height="${r(height)}" rx="${r(style.radius)}" ry="${r(style.radius)}"`
+  + ` fill="${colorAttr(style.background)}" stroke="${colorAttr(style.lineColor)}" stroke-width="${style.lineThickness}"/>`;
+
+const nodeClass = pipe(
+  get('source'),
+  all([
+    'node',
+    pipe(get('depth'), prepend('depth-')),
+    switchCase(get('stereotype'), pipe(get('stereotype'), prepend('stereotype-')), null),
+  ]),
+  filter(Boolean),
+  callProp('join', ' '),
+  escapeXml,
+);
+
+// Single-line text is centred in its box; multi-line text is left-aligned like PlantUML.
+const nodeAlign = pipe(get('text.lines.length'), switchCase(eq(1), 'center', 'left'));
+
+const renderNodeText = (node) => pipe(node, get('text'), renderText({
+  left: node.x + node.style.paddingX,
+  top: node.y + (node.height - node.text.height) / 2,
+  contentWidth: node.width - node.style.paddingX * 2,
+  align: nodeAlign(node),
+  style: node.style,
+}));
+
+const renderNode = pipe(
+  all({
+    name: nodeClass,
+    box: switchCase(get('source.boxless'), '', renderBox),
+    text: renderNodeText,
+  }),
+  ({ name, box, text }) => `<g class="${name}">${box}${text}</g>`,
+);
+
+const renderGroup = ({ name, render }) => pipe(
+  get(name),
+  map(render),
+  callProp('join', '\n      '),
+  (content) => `    <g class="${name}">\n      ${content}\n    </g>`,
+);
+
+const renderDiagram = pipe(
+  all([
+    renderGroup({ name: 'edges', render: renderEdge }),
+    renderGroup({ name: 'nodes', render: renderNode }),
+  ]),
+  callProp('join', '\n'),
+);
 
 // ---------------------------------------------------------------- document
 
@@ -193,73 +333,104 @@ function renderDiagram(diagram) {
  * @property {import('./creole.js').TextBox} text
  * @property {import('./theme.js').ComputedStyle} style
  * @property {'left'|'center'|'right'} align      position of the block in the page
+ * @property {'top'|'bottom'} [position]       of the legend
  * @property {'left'|'center'|'right'} textAlign  alignment of lines inside the block
  */
 
-function renderPart(part, x, y, width, height) {
-  const { style, text, kind } = part;
-  const out = [];
-  if (style.background !== 'none' || style.lineColor !== 'none') {
-    out.push(`<rect x="${r(x)}" y="${r(y)}" width="${r(width)}" height="${r(height)}" rx="${r(style.radius)}" ry="${r(style.radius)}"`
-      + ` fill="${escapeXml(normalizeColor(style.background))}" stroke="${escapeXml(normalizeColor(style.lineColor))}"`
-      + ` stroke-width="${style.lineThickness}"/>`);
-  }
-  out.push(renderText(text, x + style.paddingX, y + style.paddingY, text.width, part.textAlign, style));
-  return `  <g class="${kind}">${out.join('')}</g>`;
-}
+
+const hasFrame = not(and(eq(get('style.background'), 'none'), eq(get('style.lineColor'), 'none')));
+
+const renderPartText = ({ x, y, text, textAlign, style }) => pipe(text, renderText({
+  left: x + style.paddingX,
+  top: y + style.paddingY,
+  contentWidth: text.width,
+  align: textAlign,
+  style,
+}));
+
+const renderPart = pipe(
+  all({ kind: get('kind'), frame: switchCase(hasFrame, renderBox, ''), text: renderPartText }),
+  ({ kind, frame, text }) => `  <g class="${kind}">${frame}${text}</g>`,
+);
+
+const sizePart = assign({
+  width: ({ text, style }) => Math.ceil(text.width + style.paddingX * 2),
+  height: ({ text, style }) => Math.ceil(text.height + style.paddingY * 2),
+});
+
+const isAboveDiagram = or(
+  pipe(get('kind'), isIn(['header', 'title'])),
+  and(eq(get('kind'), 'legend'), eq(get('position'), 'top')),
+);
+
+/** Left edge of a part in the page. */
+const partX = ({ margin, pageWidth }) => ({ align, width }) => pipe(align, switchCase(
+  eq('left'), margin,
+  eq('right'), pageWidth - margin - width,
+  (pageWidth - width) / 2,
+));
+
+const partBlock = ({ margin, pageWidth }) => (part) => ({
+  height: part.height,
+  render: pipe((y) => ({ ...part, x: partX({ margin, pageWidth })(part), y }), renderPart),
+});
+
+// The diagram carries its own margin on every side, so no extra gap is added next to it.
+const diagramBlock = ({ diagram, pageWidth }) => ({
+  isDiagram: true,
+  height: diagram.height,
+  render: (y) =>
+    `  <g class="diagram" transform="translate(${r((pageWidth - diagram.width) / 2)},${r(y)})">\n${renderDiagram(diagram)}\n  </g>`,
+});
+
+/** Stack the blocks on the page. `gap` comes before the next part, `tail` after the last block. */
+const stackBlocks = ({ margin, titleGap }) => pipe(
+  scan({
+    initial: { y: 0, gap: margin, tail: 0 },
+    step: ({ state, item: { isDiagram, height, render } }) => pipe(
+      isDiagram,
+      switchCase(
+        Boolean, () => ({ y: state.y, gap: 0, tail: 0 }),
+        () => ({ y: state.y + state.gap, gap: titleGap, tail: margin }),
+      ),
+      ({ y, gap, tail }) => ({ state: { y: y + height, gap, tail }, items: [render(y)] }),
+    ),
+  }),
+  ({ state: { y, tail }, items }) => ({ height: Math.ceil(y + tail), body: items }),
+);
 
 /**
- * @param {import('./layout.js').Diagram|null} diagram
- * @param {object} theme
- * @param {{ parts?: Part[], background?: string }} [extras]
- * @returns {string}
+ * From top to bottom: header, title, top legend, diagram, bottom legend, caption, footer.
+ * @param {{ theme: object, parts: Part[], background: string }} options  parts in the order above
+ * @returns {(diagram: import('./layout.js').Diagram|null) => string}
  */
-export function renderSvg(diagram, theme, { parts = [], background = theme.background } = {}) {
-  const sizeOf = (p) => ({
-    w: Math.ceil(p.text.width + p.style.paddingX * 2),
-    h: Math.ceil(p.text.height + p.style.paddingY * 2),
-  });
-  const top = parts.filter((p) => p.kind === 'header' || p.kind === 'title' || (p.kind === 'legend' && p.position === 'top'));
-  const bottom = parts.filter((p) => !top.includes(p));
-  const order = { header: 0, title: 1, legend: 2, caption: 3, footer: 4 };
-  top.sort((a, b) => order[a.kind] - order[b.kind]);
-  bottom.sort((a, b) => order[a.kind] - order[b.kind]);
-
-  const width = Math.ceil(Math.max(
-    diagram?.width ?? 0,
-    ...parts.map((p) => sizeOf(p).w + theme.margin * 2),
-  ));
-
-  // Vertical stack: [header, title, top legend] diagram [bottom legend, caption, footer].
-  // The diagram carries its own margin on every side, so no extra gap is added next to it.
-  const body = [];
-  let y = 0;
-  let previous = null; // 'part' | 'diagram' | null
-  const place = (p) => {
-    const { w, h } = sizeOf(p);
-    y += previous === 'part' ? theme.titleGap : previous === 'diagram' ? 0 : theme.margin;
-    const x = p.align === 'left' ? theme.margin : p.align === 'right' ? width - theme.margin - w : (width - w) / 2;
-    body.push(renderPart(p, x, y, w, h));
-    y += h;
-    previous = 'part';
-  };
-
-  top.forEach(place);
-  if (diagram) {
-    const dx = r((width - diagram.width) / 2);
-    body.push(`  <g class="diagram" transform="translate(${dx},${r(y)})">\n${renderDiagram(diagram)}\n  </g>`);
-    y += diagram.height;
-    previous = 'diagram';
-  }
-  bottom.forEach(place);
-  if (previous === 'part') y += theme.margin;
-  const height = Math.ceil(y);
-
-  return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
-    `  <rect width="100%" height="100%" fill="${escapeXml(normalizeColor(background))}"/>`,
-    ...body,
-    '</svg>',
-    '',
-  ].join('\n');
-}
+export const renderSvg = ({ theme: { margin, titleGap }, parts, background }) => (diagram) => pipe(
+  parts,
+  map(sizePart),
+  (sized) => ({
+    sized,
+    pageWidth: Math.ceil(Math.max(diagram?.width ?? 0, ...sized.map(({ width }) => width + margin * 2))),
+  }),
+  assign({
+    blocks: ({ pageWidth }) => pipe(
+      diagram,
+      switchCase(Boolean, () => [diagramBlock({ diagram, pageWidth })], () => []),
+    ),
+  }),
+  ({ sized, pageWidth, blocks }) => pipe(
+    [
+      ...sized.filter(isAboveDiagram).map(partBlock({ margin, pageWidth })),
+      ...blocks,
+      ...sized.filter(not(isAboveDiagram)).map(partBlock({ margin, pageWidth })),
+    ],
+    stackBlocks({ margin, titleGap }),
+    ({ height, body }) => [
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${pageWidth}" height="${height}" viewBox="0 0 ${pageWidth} ${height}">`,
+      `  <rect width="100%" height="100%" fill="${colorAttr(background)}"/>`,
+      ...body,
+      '</svg>',
+      '',
+    ],
+    callProp('join', '\n'),
+  ),
+);
