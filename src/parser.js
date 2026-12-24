@@ -154,7 +154,7 @@ const sideOf = switchCase(
 const failAt = (messageOf) => pipe(all({ index: get('place.index'), message: messageOf }), fail);
 
 const checkPlace = tap(switchCase(
-  and(isDepth(1), get('state.path.length')), failAt('only one root node is allowed'),
+  and(isDepth(1), not(pipe(get('state.path'), isEmpty))), failAt('only one root node is allowed'),
   gt(get('place.depth'), ({ state }) => state.path.length + 1),
   failAt(({ place }) => `node at depth ${place.depth} has no parent`),
   undefined,
