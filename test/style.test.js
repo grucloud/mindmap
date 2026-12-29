@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { get, pipe, tap } from 'riocuru';
+import { get, objOf, pipe, tap } from 'riocuru';
 import { parseStyle, nodeStyle, arrowStyle, elementStyle } from '../src/style.js';
 
 const equals = (expected) => tap((actual) => assert.deepEqual(actual, expected));
 const node = (fields) => ({ children: [], boxless: false, stereotype: null, ...fields });
 const parent = (depth) => node({ depth, children: [1] });
-const leaf = (depth) => node({ depth });
+const leaf = pipe(objOf('depth'), node);
 
 test('nested selectors and both property syntaxes', () => pipe(
   `mindmapDiagram {
