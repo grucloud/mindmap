@@ -15,8 +15,31 @@
  *   <code> ... </code>               verbatim monospaced lines
  */
 import {
-  all, and, applyTo, assign, callProp, eq, filter, find, flatMap, get, gt, has, isDeepEqual, isEmpty, lt,
-  map, not, or, pipe, pluck, switchCase, unless, when,
+  all,
+  and,
+  applyTo,
+  assign,
+  eq,
+  filter,
+  find,
+  flatMap,
+  get,
+  gt,
+  has,
+  isDeepEqual,
+  isEmpty,
+  lt,
+  map,
+  not,
+  or,
+  pipe,
+  pluck,
+  switchCase,
+  unless,
+  when,
+  replace,
+  slice,
+  split,
 } from 'riocuru';
 import { findLastIndex, findRule, mergeAdjacent, scan } from './collection.js';
 import { icons } from './icons.js';
@@ -148,7 +171,7 @@ const readEscape = switchCase(
 
 const readIcon = ({ src, at, style, tags }) => pipe(
   src,
-  callProp('slice', at),
+  slice(at),
   execute(ICON_RE),
   switchCase(
     and(Boolean, ([, name]) => has(name)(icons)),
@@ -183,7 +206,7 @@ const closeTag = ({ at, length, name, tags }) => pipe(
 
 const readTag = ({ src, at, style, tags }) => pipe(
   src,
-  callProp('slice', at),
+  slice(at),
   execute(TAG_RE),
   switchCase(
     Boolean,
@@ -236,9 +259,7 @@ export const parseInline = (base = {}) => (src) => pipe(
 // ---------------------------------------------------------------- line markup
 
 /** PlantUML's <U+XXXX> escape, e.g. <U+003B> for ";" inside multiline nodes. */
-const decodeUnicode = callProp(
-  'replace',
-  /<U\+([0-9A-Fa-f]{4,6})>/g,
+const decodeUnicode = replace(/<U\+([0-9A-Fa-f]{4,6})>/g,
   (_, hex) => String.fromCodePoint(parseInt(hex, 16)),
 );
 
@@ -302,7 +323,7 @@ const readCodeLine = ({ state, item: raw }) => pipe(
 export const parseCreole = pipe(
   (text) => String(text),
   decodeUnicode,
-  callProp('split', '\n'),
+  split('\n'),
   scan({
     initial: { counters: [], inCode: false },
     step: switchCase(get('state.inCode'), readCodeLine, readLine),
@@ -353,7 +374,7 @@ const measureRun = ({ base, measureText }) => (run) => pipe(
 const splitRun = unless(isIcon, (run) => pipe(
   run,
   get('text'),
-  callProp('split', /(\s+)/),
+  split(/(\s+)/),
   filter(Boolean),
   map((text) => ({ ...run, text })),
 ));

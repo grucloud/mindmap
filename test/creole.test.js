@@ -1,7 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  all, callProp, eq, every, filter, flatMap, get, keys, lt, lte, map, or, pipe, size, switchCase, tap,
+  all,
+  eq,
+  every,
+  filter,
+  flatMap,
+  get,
+  keys,
+  lt,
+  lte,
+  map,
+  or,
+  pipe,
+  size,
+  switchCase,
+  tap,
+  join,
+  trim,
 } from 'riocuru';
 import { parseInline, parseCreole, layoutText } from '../src/creole.js';
 import { estimateText } from '../src/measure.js';
@@ -60,7 +76,7 @@ test('wrapping respects max width and keeps words whole', () => pipe(
   get('lines'),
   tap(pipe(size, lt(1), equals(true))),
   tap(pipe(every(or(pipe(get('width'), (width) => lte(width, 60)()), eq(get('items.length'), 1))), equals(true))),
-  flatMap(pipe(get('items'), map(pipe(get('run.text'), callProp('trim'))))),
-  callProp('join', ' '),
+  flatMap(pipe(get('items'), map(pipe(get('run.text'), trim)))),
+  join(' '),
   equals('one two three four five six'),
 ));

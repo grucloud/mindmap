@@ -21,8 +21,33 @@
  */
 
 import {
-  all, and, append, assign, callProp, eq, filter, first, get, groupBy, gt, identity, isEmpty, last, map, not, objOf, pipe,
-  prepend, reduce, set, switchCase, tap,
+  all,
+  and,
+  append,
+  assign,
+  callProp,
+  eq,
+  filter,
+  first,
+  get,
+  groupBy,
+  gt,
+  identity,
+  isEmpty,
+  last,
+  map,
+  not,
+  objOf,
+  pipe,
+  prepend,
+  reduce,
+  set,
+  switchCase,
+  tap,
+  join,
+  replace,
+  slice,
+  split,
 } from 'riocuru';
 import { findRule, scan } from './collection.js';
 import { raise } from './errors.js';
@@ -69,8 +94,8 @@ const MULTILINE_END_RE = /;\s*(?:<<\s*[\w-]+\s*>>)?\s*$/;
 
 const fail = ({ index, message }) => raise(new SyntaxError(`Line ${index + 1}: ${message}`));
 
-const joinLines = callProp('join', '\n');
-const trimNewlines = callProp('replace', /^\n+|\n+$/g, '');
+const joinLines = join('\n');
+const trimNewlines = replace(/^\n+|\n+$/g, '');
 const joinTrimmed = pipe(map(trim), joinLines, trimNewlines);
 
 /** The group of a match, lower-cased. */
@@ -85,9 +110,9 @@ const single = (change) => ({ change: () => change });
 const block = ({ end, what, change }) => ({ closes: pipe(trim, matches(end)), what, change });
 
 /** A text on the line of the keyword or, without one, on the lines up to `end`. */
-const textOrBlock = ({ end, what, change }) => switchCase(
-  isEmpty, pipe(() => ({ end, what, change: pipe(joinTrimmed, change) }), block),
-  pipe(change, single),
+const textOrBlock = (spec) => switchCase(
+  isEmpty, pipe(() => pipe(spec, assign({ change: pipe(get('change'), (change) => pipe(joinTrimmed, change)) })), block),
+  pipe(spec.change, single),
 );
 
 // ---------------------------------------------------------------- nodes
@@ -117,7 +142,7 @@ const commonIndent = pipe(
 const dedent = ([first, ...rest]) => pipe(
   rest,
   commonIndent,
-  (indent) => pipe(rest, map(callProp('slice', indent))),
+  (indent) => pipe(rest, map(slice(indent))),
   prepend([first]),
   map(callProp('trimEnd')),
   joinLines,
@@ -132,7 +157,7 @@ const multilineText = (lines) => pipe(
   assign({
     text: pipe(
       get('text'),
-      callProp('replace', /;\s*$/, ''),
+      replace(/;\s*$/, ''),
       (lastLine) => [...lines.slice(0, -1), lastLine],
       dedent,
       trimNewlines,
@@ -226,7 +251,7 @@ const openStyle = pipe(
   get('match.1'),
   switchCase(
     matches(/<\/style>/i),
-    pipe(callProp('replace', /<\/style>.*$/i, ''), appendStyle, single),
+    pipe(replace(/<\/style>.*$/i, ''), appendStyle, single),
     pipe(
       (firstLine) => ({
         end: /^<\/style>$/i,
@@ -284,7 +309,7 @@ const RULES = [
   },
   {
     pattern: /^(top\s+to\s+bottom|left\s+to\s+right|right\s+to\s+left)\s+direction$/i,
-    open: pipe(keyword('match.1'), callProp('replace', /\s+/g, '-'), setText('direction'), single),
+    open: pipe(keyword('match.1'), replace(/\s+/g, '-'), setText('direction'), single),
   },
   { pattern: /^<style>(.*)$/i, open: openStyle },
   {
@@ -372,7 +397,7 @@ const initialState = () => ({
  */
 export const parse = pipe(
   (source) => String(source),
-  callProp('split', /\r?\n/),
+  split(/\r?\n/),
   readStatements,
   map(({ change, lines }) => change(lines)),
   reduce((state, change) => change(state), initialState),

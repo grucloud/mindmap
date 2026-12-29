@@ -180,7 +180,7 @@ const buildDiagram = ({ theme: { margin }, axes, arrowOf }) => (boxes) => pipe(
     height: Math.ceil(maxY - minY + margin * 2),
   }),
   ({ tree, width, height }) => ({
-    nodes: flattenTree(tree).map(get('node')),
+    nodes: pipe(tree, flattenTree, pluck('node')),
     edges: collectEdges({ axes, arrowOf })(tree),
     width,
     height,

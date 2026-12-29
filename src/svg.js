@@ -2,8 +2,27 @@
  * Turn a laid-out mindmap (plus title, legend, etc.) into an SVG string.
  */
 import {
-  all, and, assign, callProp, eq, filter, filterOut, get, gte, isEmpty, isIn, map, not, or,
-  pipe, prepend, some, switchCase, unless, when,
+  all,
+  and,
+  assign,
+  eq,
+  filter,
+  filterOut,
+  get,
+  gte,
+  isEmpty,
+  isIn,
+  join as joinWith,
+  map,
+  not,
+  or,
+  pipe,
+  prepend,
+  some,
+  switchCase,
+  unless,
+  when,
+  replace,
 } from 'riocuru';
 import { mergeAdjacent, scan } from './collection.js';
 import { icons } from './icons.js';
@@ -11,11 +30,11 @@ import { matches, toLowerCase, trim } from './text.js';
 
 export const escapeXml = pipe(
   (text) => String(text),
-  callProp('replace', /&/g, '&amp;'),
-  callProp('replace', /</g, '&lt;'),
-  callProp('replace', />/g, '&gt;'),
-  callProp('replace', /"/g, '&quot;'),
-  callProp('replace', /'/g, '&apos;'),
+  replace(/&/g, '&amp;'),
+  replace(/</g, '&lt;'),
+  replace(/>/g, '&gt;'),
+  replace(/"/g, '&quot;'),
+  replace(/'/g, '&apos;'),
 );
 
 /**
@@ -26,14 +45,14 @@ export const normalizeColor = when(Boolean, pipe(
   trim,
   unless(
     matches(/^#([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i),
-    pipe(callProp('replace', /^#/, ''), toLowerCase),
+    pipe(replace(/^#/, ''), toLowerCase),
   ),
 ));
 
 const colorAttr = pipe(normalizeColor, escapeXml);
 
 const r = (n) => Math.round(n * 100) / 100;
-const join = callProp('join', '');
+const join = joinWith('');
 
 /** Attributes from { name: value }. Those without a value are left out. */
 const attributes = pipe(
@@ -48,7 +67,7 @@ const attributes = pipe(
 const decorations = pipe(
   all([switchCase(get('underline'), 'underline', null), switchCase(get('strike'), 'line-through', null)]),
   filter(Boolean),
-  callProp('join', ' '),
+  joinWith(' '),
 );
 
 /** The value of a font property, when it differs from the one of the enclosing <text>. */
@@ -122,7 +141,7 @@ const renderWave = ({ x, y, width, color }) => pipe(
   (length) => Array.from({ length }, (_, i) => x + i * WAVE_STEP),
   filter(gte(x + width)),
   map((px, i) => `${r(px)},${r(y + (i % 2) * 1.5)}`),
-  callProp('join', ' L'),
+  joinWith(' L'),
   (points) => `<path class="wave" d="M${points}" fill="none" stroke="${colorAttr(color)}" stroke-width="1"/>`,
 );
 
@@ -286,7 +305,7 @@ const nodeClass = pipe(
     switchCase(get('stereotype'), pipe(get('stereotype'), prepend('stereotype-')), null),
   ]),
   filter(Boolean),
-  callProp('join', ' '),
+  joinWith(' '),
   escapeXml,
 );
 
@@ -313,7 +332,7 @@ const renderNode = pipe(
 const renderGroup = ({ name, render }) => pipe(
   get(name),
   map(render),
-  callProp('join', '\n      '),
+  joinWith('\n      '),
   (content) => `    <g class="${name}">\n      ${content}\n    </g>`,
 );
 
@@ -322,7 +341,7 @@ const renderDiagram = pipe(
     renderGroup({ name: 'edges', render: renderEdge }),
     renderGroup({ name: 'nodes', render: renderNode }),
   ]),
-  callProp('join', '\n'),
+  joinWith('\n'),
 );
 
 // ---------------------------------------------------------------- document
@@ -387,13 +406,14 @@ const diagramBlock = ({ diagram, pageWidth }) => ({
 const stackBlocks = ({ margin, titleGap }) => pipe(
   scan({
     initial: { y: 0, gap: margin, tail: 0 },
-    step: ({ state, item: { isDiagram, height, render } }) => pipe(
-      isDiagram,
+    step: ({ state, item }) => pipe(
+      item,
+      get('isDiagram'),
       switchCase(
         Boolean, () => ({ y: state.y, gap: 0, tail: 0 }),
         () => ({ y: state.y + state.gap, gap: titleGap, tail: margin }),
       ),
-      ({ y, gap, tail }) => ({ state: { y: y + height, gap, tail }, items: [render(y)] }),
+      (next) => ({ state: { y: next.y + item.height, gap: next.gap, tail: next.tail }, items: [item.render(next.y)] }),
     ),
   }),
   ({ state: { y, tail }, items }) => ({ height: Math.ceil(y + tail), body: items }),
@@ -419,9 +439,9 @@ export const renderSvg = ({ theme: { margin, titleGap }, parts, background }) =>
   }),
   ({ sized, pageWidth, blocks }) => pipe(
     [
-      ...sized.filter(isAboveDiagram).map(partBlock({ margin, pageWidth })),
+      ...pipe(sized, filter(isAboveDiagram), map(partBlock({ margin, pageWidth }))),
       ...blocks,
-      ...sized.filter(not(isAboveDiagram)).map(partBlock({ margin, pageWidth })),
+      ...pipe(sized, filterOut(isAboveDiagram), map(partBlock({ margin, pageWidth }))),
     ],
     stackBlocks({ margin, titleGap }),
     ({ height, body }) => [
@@ -431,6 +451,6 @@ export const renderSvg = ({ theme: { margin, titleGap }, parts, background }) =>
       '</svg>',
       '',
     ],
-    callProp('join', '\n'),
+    joinWith('\n'),
   ),
 );

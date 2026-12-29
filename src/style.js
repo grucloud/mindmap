@@ -26,8 +26,36 @@
  * Later and more specific rules win; inline [#color] beats any rule.
  */
 import {
-  and, callProp, eq, every, filter, filterOut, first, flatMap, get, gt, identity, includes, isEmpty,
-  isIn, last, lt, map, not, or, pipe, reduce, size, switchCase, unless, when,
+  and,
+  callProp,
+  eq,
+  every,
+  filter,
+  filterOut,
+  first,
+  flatMap,
+  get,
+  gt,
+  identity,
+  includes,
+  isEmpty,
+  isIn,
+  last,
+  lt,
+  map,
+  not,
+  or,
+  pipe,
+  reduce,
+  size,
+  switchCase,
+  unless,
+  when,
+  join,
+  replace,
+  slice,
+  split,
+  startsWith,
 } from 'riocuru';
 import { mergeAdjacent, scan } from './collection.js';
 import { execute, toLowerCase, trim } from './text.js';
@@ -41,7 +69,7 @@ const WRAPPERS = ['mindmapdiagram', 'element', 'diagram', 'root', '*'];
 // CSS order: one value, or vertical horizontal, or top right bottom left
 const parsePadding = pipe(
   trim,
-  callProp('split', /\s+/),
+  split(/\s+/),
   map(Number),
   switchCase(
     not(every(Number.isFinite)), NaN,
@@ -66,10 +94,10 @@ const PROPERTIES = new Map([
 ]);
 
 const removeComments = pipe(
-  callProp('replace', /\/\*[\s\S]*?\*\//g, ''),
-  callProp('split', '\n'),
-  map(pipe(callProp('replace', /^\s*'.*$/, ''), callProp('replace', /\s\/\/.*$/, ''))),
-  callProp('join', '\n'),
+  replace(/\/\*[\s\S]*?\*\//g, ''),
+  split('\n'),
+  map(pipe(replace(/^\s*'.*$/, ''), replace(/\s\/\/.*$/, ''))),
+  join('\n'),
 );
 
 /** "FontSize: 12" → { fontSize: 12 }; undefined for an unknown property or a bad value. */
@@ -88,7 +116,7 @@ const parseDeclaration = pipe(
 
 /** The rules of a list of declarations, for each of the selector alternatives. */
 const parseRules = (contexts) => pipe(
-  callProp('split', /[;\n]/),
+  split(/[;\n]/),
   map(parseDeclaration),
   filter(Boolean),
   flatMap(({ name, value }) => pipe(
@@ -100,18 +128,18 @@ const parseRules = (contexts) => pipe(
 /** "node .green :depth(2)" → ["node", ".green", ":depth(2)"], wrappers dropped. */
 const parseSelector = pipe(
   trim,
-  callProp('split', /\s+|(?=[.:])/),
+  split(/\s+|(?=[.:])/),
   filter(Boolean),
   map(pipe(
-    unless(callProp('startsWith', '.'), toLowerCase),
-    callProp('replace', /^:depth\(\s*(\d+)\s*\)$/, ':depth($1)'),
+    unless(startsWith('.'), toLowerCase),
+    replace(/^:depth\(\s*(\d+)\s*\)$/, ':depth($1)'),
   )),
   filterOut(isIn(WRAPPERS)),
 );
 
 /** Every alternative of "a, b", nested in every one of the parent's. */
 const nestSelectors = (parents) => pipe(
-  callProp('split', ','),
+  split(','),
   map(parseSelector),
   (alternatives) => pipe(
     parents,
@@ -130,11 +158,11 @@ const openBlock = ({ stack, chunk }) => pipe(
 );
 
 const closeBlock = ({ stack, chunk }) => ({
-  state: pipe(stack, when(pipe(size, lt(1)), callProp('slice', 0, -1))),
+  state: pipe(stack, when(pipe(size, lt(1)), slice(0, -1))),
   items: pipe(chunk, parseRules(last(stack))),
 });
 
-const selectorText = pipe(get('selectors'), callProp('join', ' '));
+const selectorText = pipe(get('selectors'), join(' '));
 
 /** Collapse consecutive single-property rules that share selectors. */
 const mergeRules = mergeAdjacent({
@@ -167,7 +195,7 @@ export const parseStyle = pipe(
 
 const selectorWeight = switchCase(
   isIn(['node', 'arrow']), 0,
-  callProp('startsWith', '.'), 100,
+  startsWith('.'), 100,
   10,
 );
 
@@ -181,7 +209,7 @@ const isRoot = eq(get('depth'), 1);
 const isLeaf = pipe(get('children'), isEmpty);
 
 // PlantUML counts the root as depth 0.
-const depthOf = pipe(callProp('replace', /^:depth\((\d+)\)$/, '$1'), Number, (depth) => depth + 1);
+const depthOf = pipe(replace(/^:depth\((\d+)\)$/, '$1'), Number, (depth) => depth + 1);
 
 /** @type {(node: import('./parser.js').MindmapNode) => (selector: string) => boolean} */
 const matchesNode = (node) => switchCase(
@@ -189,8 +217,8 @@ const matchesNode = (node) => switchCase(
   eq('rootnode'), () => isRoot(node),
   eq('leafnode'), () => pipe(node, and(isLeaf, not(isRoot))),
   eq('boxless'), () => node.boxless,
-  callProp('startsWith', '.'), eq(callProp('slice', 1), () => node.stereotype),
-  callProp('startsWith', ':depth('), eq(depthOf, () => node.depth),
+  startsWith('.'), eq(slice(1), () => node.stereotype),
+  startsWith(':depth('), eq(depthOf, () => node.depth),
   false,
 );
 

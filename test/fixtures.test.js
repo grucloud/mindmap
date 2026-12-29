@@ -10,7 +10,24 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import {
-  and, append, callProp, eq, filter, forEach, get, isEmpty, lt, map, not, pipe, switchCase, tap, tryCatch, when,
+  and,
+  append,
+  callProp,
+  eq,
+  filter,
+  forEach,
+  get,
+  isEmpty,
+  lt,
+  map,
+  not,
+  pipe,
+  switchCase,
+  tap,
+  tryCatch,
+  when,
+  endsWith,
+  slice,
 } from 'riocuru';
 import { parse, render, defaultTheme } from '../src/index.js';
 import { layout } from '../src/layout.js';
@@ -61,7 +78,7 @@ const overlaps = (a) => (b) => and(
 
 const checkNoOverlap = forEach((a, i, nodes) => pipe(
   nodes,
-  callProp('slice', i + 1),
+  slice(i + 1),
   forEach((b) => assert.ok(!overlaps(a)(b), `"${a.source.text}" overlaps "${b.source.text}"`)),
 ));
 
@@ -77,8 +94,8 @@ test('fixtures', (t) => pipe(
   '',
   fixture,
   readdir,
-  filter(callProp('endsWith', '.puml')),
-  map(callProp('slice', 0, -'.puml'.length)),
+  filter(endsWith('.puml')),
+  map(slice(0, -'.puml'.length)),
   callProp('toSorted'),
   tap(pipe(not(isEmpty), isOk('no fixtures'))),
   map((name) => Promise.all([
