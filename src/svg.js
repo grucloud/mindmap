@@ -105,10 +105,12 @@ const renderRuns = (style) => ({ x, y, anchor, items }) => pipe(
   items,
   map(renderRun(style)),
   join,
-  (content) => `<text x="${r(x)}" y="${r(y)}" text-anchor="${anchor}" dominant-baseline="central"`
-    + ` xml:space="preserve" font-family="${escapeXml(style.fontFamily)}" font-size="${style.fontSize}"`
-    + baseEmphasis(style)
-    + ` fill="${colorAttr(style.fontColor)}">${content}</text>`,
+  (content) => ({
+    content, left: r(x), top: r(y), font: escapeXml(style.fontFamily),
+    emphasis: baseEmphasis(style), fill: colorAttr(style.fontColor),
+  }),
+  ({ content, left, top, font, emphasis, fill }) =>
+    `<text x="${left}" y="${top}" text-anchor="${anchor}" dominant-baseline="central" xml:space="preserve" font-family="${font}" font-size="${style.fontSize}"${emphasis} fill="${fill}">${content}</text>`,
 );
 
 const renderRule = ({ x1, x2, y, color, dash = '' }) =>
@@ -398,8 +400,10 @@ const partBlock = ({ margin, pageWidth }) => (part) => ({
 const diagramBlock = ({ diagram, pageWidth }) => ({
   isDiagram: true,
   height: diagram.height,
-  render: (y) =>
-    `  <g class="diagram" transform="translate(${r((pageWidth - diagram.width) / 2)},${r(y)})">\n${renderDiagram(diagram)}\n  </g>`,
+  render: pipe(
+    all({ x: () => r((pageWidth - diagram.width) / 2), y: r, content: () => renderDiagram(diagram) }),
+    ({ x, y, content }) => `  <g class="diagram" transform="translate(${x},${y})">\n${content}\n  </g>`,
+  ),
 });
 
 /** Stack the blocks on the page. `gap` comes before the next part, `tail` after the last block. */
