@@ -1,5 +1,6 @@
 import {
-  all, assign, eq, filter, flatten, get, identity, isEmpty, map, pick, pipe, pluck, reduce, switchCase,
+  all, assign,
+  evolve, eq, filter, flatten, get, identity, isEmpty, map, pick, pipe, pluck, reduce, switchCase,
 } from 'riocuru';
 import { scan } from './collection.js';
 import { estimateText } from './measure.js';
@@ -112,7 +113,7 @@ const placeChildren = ({ axes, startOf }) => (parent) => pipe(
 
 /** The children of the root that grow in one direction, centred on it. */
 const placeSide = ({ axes, dir }) => pipe(
-  assign({ children: pipe(get('children'), filter(eq(get('dir'), dir))) }),
+  evolve({ children: filter(eq(get('dir'), dir)) }),
   placeChildren({ axes, startOf: pipe(get('children'), blockSize(axes), (size) => -size / 2) }),
   get('children'),
 );

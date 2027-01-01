@@ -25,6 +25,7 @@ import {
   and,
   append,
   assign,
+  evolve,
   callProp,
   eq,
   filter,
@@ -101,7 +102,7 @@ const joinTrimmed = pipe(map(trim), joinLines, trimNewlines);
 /** The group of a match, lower-cased. */
 const keyword = (path) => pipe(get(path), toLowerCase);
 
-const changeDoc = (change) => assign({ doc: pipe(get('doc'), change) });
+const changeDoc = (change) => evolve({ doc: change });
 
 /** A statement on one line. */
 const single = (change) => ({ change: () => change });
@@ -111,7 +112,7 @@ const block = ({ end, what, change }) => ({ closes: pipe(trim, matches(end)), wh
 
 /** A text on the line of the keyword or, without one, on the lines up to `end`. */
 const textOrBlock = (spec) => switchCase(
-  isEmpty, pipe(() => pipe(spec, assign({ change: pipe(get('change'), (change) => pipe(joinTrimmed, change)) })), block),
+  isEmpty, pipe(() => pipe(spec, evolve({ change: (change) => pipe(joinTrimmed, change) })), block),
   pipe(spec.change, single),
 );
 
@@ -148,15 +149,14 @@ const dedent = ([first, ...rest]) => pipe(
   joinLines,
 );
 
-const singleLineText = pipe(splitStereotype, assign({ text: pipe(get('text'), trim) }));
+const singleLineText = pipe(splitStereotype, evolve({ text: trim }));
 
 const multilineText = (lines) => pipe(
   lines,
   last,
   splitStereotype,
-  assign({
+  evolve({
     text: pipe(
-      get('text'),
       replace(/;\s*$/, ''),
       (lastLine) => [...lines.slice(0, -1), lastLine],
       dedent,
@@ -245,7 +245,7 @@ const buildTree = (nodes) => pipe(
 
 // ---------------------------------------------------------------- statements
 
-const appendStyle = (css) => changeDoc(assign({ style: pipe(get('style'), append(`${css}\n`)) }));
+const appendStyle = (css) => changeDoc(evolve({ style: append(`${css}\n`) }));
 
 const openStyle = pipe(
   get('match.1'),
@@ -263,8 +263,8 @@ const openStyle = pipe(
   ),
 );
 
-const setSkinparam = ([, name, value]) => assign({
-  skinparams: ({ skinparams }) => ({ ...skinparams, [name.toLowerCase()]: value.trim() }),
+const setSkinparam = ([, name, value]) => evolve({
+  skinparams: (skinparams) => ({ ...skinparams, [name.toLowerCase()]: value.trim() }),
 });
 
 const setText = (name) => (text) => changeDoc(set(name, text));
