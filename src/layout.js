@@ -1,7 +1,21 @@
 import {
   sum,
-  all, assign,
-  evolve, eq, filter, flatten, get, identity, isEmpty, map, pick, pipe, pluck, switchCase,
+  all,
+  assign,
+  evolve,
+  eq,
+  filter,
+  flatten,
+  get,
+  identity,
+  isEmpty,
+  map,
+  pick,
+  pipe,
+  pluck,
+  switchCase,
+  max,
+  min,
 } from 'riocuru';
 import { scan } from './collection.js';
 import { estimateText } from './measure.js';
@@ -134,11 +148,11 @@ const placeTree = (axes) => pipe(
 
 const flattenTree = (tree) => [tree, ...tree.children.flatMap(flattenTree)];
 
-const boundsOf = (boxes) => ({
-  minX: Math.min(...boxes.map(get('x'))),
-  minY: Math.min(...boxes.map(get('y'))),
-  maxX: Math.max(...boxes.map(({ x, width }) => x + width)),
-  maxY: Math.max(...boxes.map(({ y, height }) => y + height)),
+const boundsOf = all({
+  minX: pipe(pluck('x'), min),
+  minY: pipe(pluck('y'), min),
+  maxX: pipe(map(({ x, width }) => x + width), max),
+  maxY: pipe(map(({ y, height }) => y + height), max),
 });
 
 const positionTree = ({ positionOf }) => (box) => ({

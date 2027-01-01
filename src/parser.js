@@ -49,7 +49,8 @@ import {
   join,
   replace,
   slice,
-  split,
+  lines,
+  min,
 } from 'riocuru';
 import { findRule, scan } from './collection.js';
 import { raise } from './errors.js';
@@ -134,7 +135,7 @@ const indentOf = (line) => /^[ \t]*/.exec(line)[0].length;
 const commonIndent = pipe(
   filter(trim),
   map(indentOf),
-  switchCase(isEmpty, 0, (indents) => Math.min(...indents)),
+  switchCase(isEmpty, 0, min),
 );
 
 /**
@@ -398,7 +399,7 @@ const initialState = () => ({
  */
 export const parse = pipe(
   (source) => String(source),
-  split(/\r?\n/),
+  lines,
   readStatements,
   map(({ change, lines }) => change(lines)),
   reduce((state, change) => change(state), initialState),
