@@ -18,6 +18,7 @@ import {
   tap,
   join,
   trim,
+  compact,
 } from 'riocuru';
 import { parseInline, parseCreole, layoutText } from '../src/creole.js';
 import { estimateText } from '../src/measure.js';
@@ -31,7 +32,7 @@ test('wiki-style markup', () => pipe(
   parseInline(),
   tap(pipe(flat, equals(['a ', 'b', ' ', 'c', ' ', 'd', ' ', 'e', ' ', 'f', ' ', 'g']))),
   filter((_, i) => i % 2),
-  map(pipe(get('style'), filter(Boolean), keys)),
+  map(pipe(get('style'), compact, keys)),
   equals([['bold'], ['italic'], ['mono'], ['strike'], ['underline'], ['wave']]),
 ));
 

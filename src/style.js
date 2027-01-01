@@ -28,12 +28,10 @@
 import {
   dropLast,
   filterMap,
-  sum,
   and,
   eq,
   every,
   filter,
-  filterOut,
   first,
   flatMap,
   get,
@@ -59,6 +57,10 @@ import {
   startsWith,
   sort,
   matchAll,
+  isNotEmpty,
+  difference,
+  compact,
+  sumBy,
 } from 'riocuru';
 import { mergeAdjacent, scan } from './collection.js';
 import { execute, toLowerCase, trim } from './text.js';
@@ -131,12 +133,12 @@ const parseRules = (contexts) => pipe(
 const parseSelector = pipe(
   trim,
   split(/\s+|(?=[.:])/),
-  filter(Boolean),
+  compact,
   map(pipe(
     unless(startsWith('.'), toLowerCase),
     replace(/^:depth\(\s*(\d+)\s*\)$/, ':depth($1)'),
   )),
-  filterOut(isIn(WRAPPERS)),
+  difference(WRAPPERS),
 );
 
 /** Every alternative of "a, b", nested in every one of the parent's. */
@@ -202,8 +204,7 @@ const selectorWeight = switchCase(
 
 const specificity = pipe(
   get('selectors'),
-  map(selectorWeight),
-  sum,
+  sumBy(selectorWeight),
 );
 
 const isRoot = eq(get('depth'), 1);
@@ -239,7 +240,7 @@ const hasArrow = includes('arrow');
  */
 export const nodeStyle = (rules) => (node) => pipe(
   rules,
-  collect(and(not(isEmpty), not(hasArrow), every(matchesNode(node)))),
+  collect(and(isNotEmpty, not(hasArrow), every(matchesNode(node)))),
 );
 
 /**

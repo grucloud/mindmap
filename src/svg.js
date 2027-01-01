@@ -23,6 +23,7 @@ import {
   unless,
   when,
   replace,
+  compact,
 } from 'riocuru';
 import { mergeAdjacent, scan } from './collection.js';
 import { icons } from './icons.js';
@@ -66,7 +67,7 @@ const attributes = pipe(
 
 const decorations = pipe(
   all([switchCase(get('underline'), 'underline', null), switchCase(get('strike'), 'line-through', null)]),
-  filter(Boolean),
+  compact,
   joinWith(' '),
 );
 
@@ -306,7 +307,7 @@ const nodeClass = pipe(
     pipe(get('depth'), prepend('depth-')),
     switchCase(get('stereotype'), pipe(get('stereotype'), prepend('stereotype-')), null),
   ]),
-  filter(Boolean),
+  compact,
   joinWith(' '),
   escapeXml,
 );

@@ -1,4 +1,4 @@
-import { sum, and, get, map, not, or, pipe, switchCase } from 'riocuru';
+import { and, get, not, or, pipe, switchCase, sumBy } from 'riocuru';
 import { matches } from './text.js';
 
 /** East Asian wide/fullwidth ranges (CJK, Hangul, kana, fullwidth forms). */
@@ -19,8 +19,7 @@ const proportionalUnits = switchCase(
 const textUnits = ({ text, mono }) => pipe(
   text,
   Array.from,
-  map(switchCase(() => mono, monoUnits, proportionalUnits)),
-  sum,
+  sumBy(switchCase(() => mono, monoUnits, proportionalUnits)),
 );
 
 const boldFactor = switchCase(and(get('bold'), not(get('mono'))), 1.08, 1);

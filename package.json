@@ -53,9 +53,9 @@
   },
   "devDependencies": {
     "eslint": "^10.0.0",
-    "eslint-plugin-riocuru": "^0.77.0"
+    "eslint-plugin-riocuru": "^0.78.0"
   },
   "dependencies": {
-    "riocuru": "^0.28.0"
+    "riocuru": "^0.29.0"
   }
 }

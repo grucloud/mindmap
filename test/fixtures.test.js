@@ -16,10 +16,8 @@ import {
   filter,
   forEach,
   get,
-  isEmpty,
   lt,
   map,
-  not,
   pipe,
   switchCase,
   tap,
@@ -28,6 +26,7 @@ import {
   endsWith,
   slice,
   sort,
+  isNotEmpty,
 } from 'riocuru';
 import { parse, render, defaultTheme } from '../src/index.js';
 import { layout } from '../src/layout.js';
@@ -97,7 +96,7 @@ test('fixtures', (t) => pipe(
   filter(endsWith('.puml')),
   map(slice(0, -'.puml'.length)),
   sort(),
-  tap(pipe(not(isEmpty), isOk('no fixtures'))),
+  tap(pipe(isNotEmpty, isOk('no fixtures'))),
   map((name) => Promise.all([
     t.test(`${name}: svg matches snapshot`, testSnapshot(name)),
     t.test(`${name}: no overlapping boxes`, testOverlap(name)),

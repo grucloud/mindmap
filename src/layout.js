@@ -1,5 +1,4 @@
 import {
-  sum,
   all,
   assign,
   evolve,
@@ -16,6 +15,7 @@ import {
   switchCase,
   max,
   min,
+  sumBy,
 } from 'riocuru';
 import { scan } from './collection.js';
 import { estimateText } from './measure.js';
@@ -56,7 +56,7 @@ const directionOf = ({ mirror }) => pipe(
 const blockSize = ({ siblingGap }) => switchCase(
   isEmpty, 0,
   pipe(
-    all({ sizes: pipe(pluck('subtree'), sum), gaps: ({ length }) => siblingGap * (length - 1) }),
+    all({ sizes: sumBy(get('subtree')), gaps: ({ length }) => siblingGap * (length - 1) }),
     ({ sizes, gaps }) => sizes + gaps,
   ),
 );
