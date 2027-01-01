@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { callProp, get, gt, isFunction, lt, map, pipe, size, tap } from 'riocuru';
+import { get, gt, isFunction, lt, map, matchAll, pipe, size, tap } from 'riocuru';
 import { estimateText, render } from '../src/index.js';
 
 const equals = (expected) => tap((actual) => assert.deepEqual(actual, expected));
 const like = (pattern) => tap((actual) => assert.match(actual, pattern));
 const unlike = (pattern) => tap((actual) => assert.doesNotMatch(actual, pattern));
-const countOf = (pattern) => pipe(callProp('matchAll', pattern), Array.from, size);
+const countOf = (pattern) => pipe(matchAll(pattern), size);
 const isTrue = tap((actual) => assert.equal(actual, true));
 
 const src = `@startmindmap
@@ -29,8 +29,7 @@ test('escapes text content', () => pipe(src, render(), like(/Right &lt;&amp;&gt;
 test('left branches are placed left of the root', () => pipe(
   src,
   render(),
-  callProp('matchAll', /<text x="([\d.]+)"[^>]*>([^<]+)</g),
-  Array.from,
+  matchAll(/<text x="([\d.]+)"[^>]*>([^<]+)</g),
   map(([, x, text]) => [text, Number(x)]),
   Object.fromEntries,
   tap(pipe(lt(get('Left'), get('Root')), isTrue)),

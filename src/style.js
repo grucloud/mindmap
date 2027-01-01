@@ -27,7 +27,6 @@
  */
 import {
   and,
-  callProp,
   eq,
   every,
   filter,
@@ -57,6 +56,7 @@ import {
   split,
   startsWith,
   sort,
+  matchAll,
 } from 'riocuru';
 import { mergeAdjacent, scan } from './collection.js';
 import { execute, toLowerCase, trim } from './text.js';
@@ -180,8 +180,7 @@ const mergeRules = mergeAdjacent({
 export const parseStyle = pipe(
   (css) => String(css ?? ''),
   removeComments,
-  callProp('matchAll', /([^{}]*)([{}])/g),
-  Array.from,
+  matchAll(/([^{}]*)([{}])/g),
   // The state is a stack of selector contexts, each a list of alternatives.
   scan({
     initial: [[[]]],
