@@ -12,7 +12,6 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 import {
   and,
   append,
-  callProp,
   eq,
   filter,
   forEach,
@@ -28,6 +27,7 @@ import {
   when,
   endsWith,
   slice,
+  sort,
 } from 'riocuru';
 import { parse, render, defaultTheme } from '../src/index.js';
 import { layout } from '../src/layout.js';
@@ -96,7 +96,7 @@ test('fixtures', (t) => pipe(
   readdir,
   filter(endsWith('.puml')),
   map(slice(0, -'.puml'.length)),
-  callProp('toSorted'),
+  sort(),
   tap(pipe(not(isEmpty), isOk('no fixtures'))),
   map((name) => Promise.all([
     t.test(`${name}: svg matches snapshot`, testSnapshot(name)),

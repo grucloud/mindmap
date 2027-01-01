@@ -56,6 +56,7 @@ import {
   slice,
   split,
   startsWith,
+  sort,
 } from 'riocuru';
 import { mergeAdjacent, scan } from './collection.js';
 import { execute, toLowerCase, trim } from './text.js';
@@ -225,7 +226,7 @@ const matchesNode = (node) => switchCase(
 /** The properties of the rules that apply, the most specific ones last. */
 const collect = (applies) => pipe(
   filter(pipe(get('selectors'), applies)),
-  callProp('toSorted', (a, b) => specificity(a) - specificity(b)),
+  sort((a, b) => specificity(a) - specificity(b)),
   flatMap(pipe(get('props'), Object.entries)),
   Object.fromEntries,
 );
