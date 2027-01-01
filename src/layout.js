@@ -1,13 +1,12 @@
 import {
+  sum,
   all, assign,
-  evolve, eq, filter, flatten, get, identity, isEmpty, map, pick, pipe, pluck, reduce, switchCase,
+  evolve, eq, filter, flatten, get, identity, isEmpty, map, pick, pipe, pluck, switchCase,
 } from 'riocuru';
 import { scan } from './collection.js';
 import { estimateText } from './measure.js';
 import { parseCreole, layoutText } from './creole.js';
 import { resolveNodeStyle, resolveArrowStyle } from './theme.js';
-
-const sum = reduce((total, value) => total + value, 0);
 
 /** How the main and cross axes of a direction map to x and y, with its gaps. */
 const axesOf = ({ theme, direction }) => pipe(

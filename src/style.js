@@ -26,6 +26,9 @@
  * Later and more specific rules win; inline [#color] beats any rule.
  */
 import {
+  dropLast,
+  filterMap,
+  sum,
   and,
   eq,
   every,
@@ -45,7 +48,6 @@ import {
   not,
   or,
   pipe,
-  reduce,
   size,
   switchCase,
   unless,
@@ -118,8 +120,7 @@ const parseDeclaration = pipe(
 /** The rules of a list of declarations, for each of the selector alternatives. */
 const parseRules = (contexts) => pipe(
   split(/[;\n]/),
-  map(parseDeclaration),
-  filter(Boolean),
+  filterMap(parseDeclaration),
   flatMap(({ name, value }) => pipe(
     contexts,
     map((selectors) => ({ selectors, props: { [name]: value } })),
@@ -159,7 +160,7 @@ const openBlock = ({ stack, chunk }) => pipe(
 );
 
 const closeBlock = ({ stack, chunk }) => ({
-  state: pipe(stack, when(pipe(size, lt(1)), slice(0, -1))),
+  state: pipe(stack, when(pipe(size, lt(1)), dropLast(1))),
   items: pipe(chunk, parseRules(last(stack))),
 });
 
@@ -202,7 +203,7 @@ const selectorWeight = switchCase(
 const specificity = pipe(
   get('selectors'),
   map(selectorWeight),
-  reduce((sum, weight) => sum + weight, 0),
+  sum,
 );
 
 const isRoot = eq(get('depth'), 1);

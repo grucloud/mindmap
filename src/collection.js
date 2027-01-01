@@ -1,4 +1,4 @@
-import { all, assign, callProp, find, get, isEmpty, pipe, reduce, switchCase, tap } from 'riocuru';
+import { all, assign, find, get, isEmpty, pipe, reduce, switchCase, tap } from 'riocuru';
 
 const stateOf = get('state');
 
@@ -35,9 +35,6 @@ export const mergeAdjacent = ({ same, merge }) => pipe(
   }),
   ({ state, items }) => [...items, ...state],
 );
-
-/** Index of the last item that passes the test, or -1. */
-export const findLastIndex = (test) => callProp('findLastIndex', test);
 
 /** The first rule whose `pattern` matches the text, with its `match`. */
 export const findRule = (rules) => (text) => pipe(

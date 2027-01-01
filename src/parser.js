@@ -21,6 +21,7 @@
  */
 
 import {
+  dropLast,
   all,
   and,
   append,
@@ -158,7 +159,7 @@ const multilineText = (lines) => pipe(
   evolve({
     text: pipe(
       replace(/;\s*$/, ''),
-      (lastLine) => [...lines.slice(0, -1), lastLine],
+      (lastLine) => [...pipe(lines, dropLast(1)), lastLine],
       dedent,
       trimNewlines,
     ),

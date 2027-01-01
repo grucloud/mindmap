@@ -15,6 +15,7 @@
  *   <code> ... </code>               verbatim monospaced lines
  */
 import {
+  findLastIndex,
   all,
   and,
   applyTo,
@@ -41,7 +42,7 @@ import {
   slice,
   split,
 } from 'riocuru';
-import { findLastIndex, findRule, mergeAdjacent, scan } from './collection.js';
+import { findRule, mergeAdjacent, scan } from './collection.js';
 import { icons } from './icons.js';
 import { execute, matches, toLowerCase, trim } from './text.js';
 
@@ -66,7 +67,6 @@ import { execute, matches, toLowerCase, trim } from './text.js';
  */
 
 const HEADING_SCALE = [1.6, 1.4, 1.2, 1.1];
-
 
 /** Runs look the same when the same style properties are set. */
 const sameStyle = pipe(map(filter(Boolean)), ({ a, b }) => pipe(b, isDeepEqual(a)));
